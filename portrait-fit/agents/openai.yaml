@@ -1,0 +1,7 @@
+interface:
+  display_name: "Portrait Fit · 真人头模"
+  short_description: "用生活照制作 Blender 静态头模初稿，逐层对比脸型、表情和皮肤毛发"
+  default_prompt: "用 $portrait-fit 把同一人的生活照做成可编辑的静态头模初稿，另存皮肤毛发外观，展示同机位对照并标出推测的部分。"
+policy:
+  allow_implicit_invocation: true
+

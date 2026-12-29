@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Portrait Fit · 静态人像对照</title>
+<style>
+:root{--ink:#172e29;--soft:#49615a;--line:#c0cec4;--paper:#f6f6ef;--brand:#14594e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1470px;margin:auto;padding:0 clamp(14px,4vw,60px) 30px}
+header,.line,.controls,nav,.mark{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header,.line{justify-content:space-between}
+header{padding:16px 0;border-bottom:1px solid var(--line);color:var(--soft);font-size:13px}
+.mark{font-size:19px;letter-spacing:-.6px;color:var(--ink)}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(23px,3vw,36px);line-height:1.3;letter-spacing:-.6px;margin:20px 0 5px}
+h2{font-size:18px}p,footer,label,#count{font-size:14px;color:var(--soft)}
+button,select{font:inherit;font-size:14px;line-height:1.35;min-height:39px;padding:8px 13px;background:#fffc;border:1px solid #b6c6bb;border-radius:7px;color:inherit;cursor:pointer}
+button:hover:enabled,select:hover:enabled{background:#e1eae0}
+button[aria-pressed=true],button.primary:enabled{background:var(--brand);color:white;border-color:var(--brand)}
+button.primary:hover:enabled{background:#0b4d40}
+button:disabled,select:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #c9673d;outline-offset:3px}
+nav button{font:600 14px Consolas,monospace;position:relative}
+nav button[data-voted=true]::after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;background:currentColor;border-radius:50%}
+.toolbar{margin:16px 0 9px}.help{margin:0 0 9px;min-height:1.6em}
+#zoom{margin-bottom:9px}
+#zoom span{font-size:14px;color:var(--soft);margin-right:4px}
+.sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pane,#overlay{background:radial-gradient(circle at 52% 30%,#485557,#252f34 88%)}
+.pane{position:relative;overflow:hidden;aspect-ratio:1;border-radius:9px}
+.pane>div,.pane>span{position:absolute;inset:0}
+.pane>span{display:grid;place-items:center;color:#f6f5ed;text-align:center;padding:10px;font-size:14px}
+.pane img{position:absolute;image-orientation:from-image;max-width:none}
+#flash{touch-action:none;user-select:none;-webkit-user-select:none}
+figcaption{text-align:center;padding:6px 0;font-weight:650}
+.panel{margin-top:7px;background:#e6ede4;border-radius:9px;padding:13px 15px;gap:12px}
+#picks button{min-width:6em}#hint{margin:7px 0;color:var(--brand)}#hint[data-error=true]{color:#993a18}
+#verdict{padding-left:11px;border-left:3px solid #bd5a34;color:var(--ink)}
+#actions{margin:7px 0}
+#title,#notes,#credit{overflow-wrap:anywhere;white-space:pre-line}
+#notes{margin:4px 0 10px}#title{margin-top:17px}
+details{margin-top:9px}summary{cursor:pointer;width:fit-content;color:var(--brand)}
+textarea{margin-top:8px;padding:12px;width:100%;min-height:160px;resize:vertical;background:#fffdf7;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+footer{font-size:13px;border-top:1px solid var(--line);padding-top:13px;margin-top:18px}
+@media(max-width:780px){
+ main{padding:0 12px 22px}header{padding:10px 0}.mark{font-size:17px}.mark svg{width:25px;height:25px}
+ h1{margin-top:12px}.toolbar{margin:11px 0 7px}.controls,nav{gap:5px}
+ button,select{min-height:42px;padding:8px 10px}
+ #zoom{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px}
+ #zoom span{display:none}#zoom button{padding:5px 7px;font-size:13px}
+ .sheet{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .ref{grid-column:1/-1;width:calc((100% - 6px)/2);justify-self:center}
+ .pane>span{font-size:12px;padding:3px}figcaption{font-size:14px;padding:3px 0}
+ .panel{padding:10px;gap:8px}#picks{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ #picks button{min-width:0}#reveal,#save{width:100%}
+}
+@media(max-width:349px){#zoom{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:560px) and (max-width:780px) and (orientation:landscape){
+ .sheet{grid-template-columns:repeat(3,minmax(0,1fr))}.ref{grid-column:auto;width:100%}
+ #picks{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body><main>
+<header>
+ <strong class="mark"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#14594e"/><g stroke="#e8f0dd" stroke-width="1.35" fill="none"><path d="M9 9q7-6 14 0l-1 11-6 6-6-6zM9.5 13q6.5 3 13 0M10 19l6-2 6 2M16 6v20"/></g></svg>Portrait Fit</strong>
+ <span>静态人像对照 · 仅本机</span>
+</header>
+<h1 id="heading" tabindex="-1">哪一边更像照片里的人？</h1>
+<p id="intro">先凭第一印象选。每张照片的左右顺序随机分配，同一张切换模式时不换边。</p>
+<div id="viewer">
+ <div class="line toolbar">
+  <nav id="tabs" aria-label="选择拟合照片"></nav>
+  <div class="controls" role="group" aria-label="切换对照内容">
+   <button id="snapshot">照片神态</button><button id="neutral">中性素模</button>
+   <button id="fixed" hidden>关掉新增动作</button><button id="motion" hidden>只看新增动作</button>
+   <button id="flash" aria-keyshortcuts="F" hidden disabled>按住对照 · F</button>
+  </div>
+ </div>
+ <div id="zoom" class="controls" role="group" aria-label="同步放大原照和两侧灰模">
+  <span>同步查看</span><button id="face">全脸</button><button id="upper">眼下与颧前</button>
+  <button id="middle">鼻翼与嘴角</button><button id="lower">下颊与下巴</button>
+ </div>
+ <div class="line help"><p id="guide"></p><span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div>
+ <div class="sheet">
+  <figure class="ref"><div class="pane"><span id="referenceMsg"></span><div id="reference"></div></div><figcaption>拟合参考照</figcaption></figure>
+  <figure><div class="pane"><span id="leftMsg"></span><div id="left"></div></div><figcaption id="labelA">A</figcaption></figure>
+  <figure><div class="pane"><span id="rightMsg"></span><div id="right"></div><div id="overlay" hidden aria-hidden="true"></div></div><figcaption id="labelB">B</figcaption></figure>
+ </div>
+ <p id="hint" role="status" aria-live="polite"></p>
+ <div id="blind">
+  <div class="line panel">
+   <div class="controls" id="picks" role="group" aria-label="记录选择">
+    <button id="pickA" aria-keyshortcuts="1" disabled>A 更像</button><button id="pickB" aria-keyshortcuts="2" disabled>B 更像</button>
+    <button id="neither" aria-keyshortcuts="3" disabled>都不像</button><button id="same" aria-keyshortcuts="4" disabled>难分高下</button>
+   </div>
+   <button id="reveal">跳过判断，直接查看</button>
+  </div>
+  <p>神态与脸型分别记录。按 1 至 4 选择，再按一次取消。用 ← → 换照片。揭晓后所有选择锁定。</p>
+ </div>
+ <section id="details" hidden>
+  <p id="verdict"></p>
+  <p id="actions" aria-live="polite"></p>
+  <div class="line panel"><div><h2>本次选择</h2><p>只保存照片编号、模式、左右顺序和选择。没有照片、路径或姓名。</p></div>
+   <button id="save" class="primary" disabled>导出匿名 JSON</button>
+  </div>
+  <details><summary>查看或复制记录</summary><textarea id="summary" aria-label="匿名判断记录" readonly autocomplete="off"></textarea></details>
+  <h2 id="title"></h2><p id="notes"></p><p id="credit"></p>
+ </section>
+</div>
+<footer>本页使用参与建模的照片，只能回看这些角度。判断不代表熟人已认出本人，也不会自动采用版本。刷新或关闭页面会清空记录。原照如有移动或替换，请重新核对。网页含本机原照链接，请勿外发。</footer>
+</main>
+<script type="application/json" id="dataset">__TISSUE_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function put(id,text){if($(id).textContent!==text)$(id).textContent=text}
+function localFile(url){
+  return url?.protocol==="file:"&&url.host===""&&/^\/[^/]/.test(url.pathname)&&!/%(?:2f|5c|00)/i.test(url.pathname);
+}
+const localPage=localFile(window.location);
+function local(src){
+  if(!localPage||typeof src!=="string"||!src||/[\s\\\x00-\x1f]/.test(src))return false;
+  if(src.startsWith("/")||(src.includes(":")&&!/^file:\/\/\/[^/]/i.test(src)))return false;
+  try{return localFile(new URL(src,window.location.href))}catch{return false}
+}
+const data=JSON.parse($("dataset").textContent),cards=localPage?data.cards:[];
+const modes=["snapshot","neutral","fixed","motion"],picks=["pickA","pickB","neither","same"];
+const areas=["face","upper","middle","lower"];
+const names=["0.2","0.3"],choices=["A","B","neither","same"],answers=["A 更像","B 更像","都不像","难分高下"];
+const descriptions={
+  snapshot:"看整体神态。两边共用机位、裁切、眉形、视线和照明。",
+  neutral:"只看中性脸型。两边都去掉了照片表情与眉形，视线回正。",
+  fixed:"两边沿用 0.2 的照片表情。右侧只加入 0.3 的中性脸型调整。",
+  motion:"两边都用 0.3 脸型。右侧加入这张照片的静态表情修正。"
+};
+// Shuffle a balanced set of side assignments once, then keep the same sides
+// across modes and revisits. These assignments have no bearing on model state.
+const first=Math.random()<.5?0:1,order=cards.map((_,i)=>(i+first)%2);
+for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [order[i],order[j]]=[order[j],order[i]];
+}
+const votes=new Map(),ready=new Set(),failed=new Set();
+let index=0,mode="snapshot",area="face",locked=false,generation=0,overlayReady=false,rightLabel="B";
+function code(i){
+  const id=cards[i].id;
+  return typeof id==="string"&&/^P\d{1,8}$/.test(id)?id:"P"+String(i+1).padStart(2,"0");
+}
+function key(i,m){return i+"-"+m}
+function press(id,yes){$(id).setAttribute("aria-pressed",String(yes))}
+function frame(card,name){
+  if(name==="face")return [0,0,1,1];
+  const box=card.focus?.[name];
+  if(!Array.isArray(box)||box.length!==4||!box.every(Number.isFinite))return null;
+  const [x,y,w,h]=box;
+  if(x<0||y<0||w<.1||w!==h||x+w>1.000001||y+h>1.000001)return null;
+  return box;
+}
+function zoom(){
+  const c=cards[index];
+  for(const name of areas)$(name).disabled=!frame(c,name);
+  if($(area).disabled)area="face";
+  for(const name of areas)press(name,name===area);
+  const [x,y,w,h]=frame(c,area);
+  for(const id of ["reference","left","right","overlay"]){
+    const img=$(id).children[0];
+    if(!img)continue;
+    const [left,top,width,height]=id==="reference"?c.photo:[0,0,100,100];
+    Object.assign(img.style,{left:(left-100*x)/w+"%",top:(top-100*y)/h+"%",
+      width:width/w+"%",height:height/h+"%"});
+  }
+}
+function actionNote(c){
+  const signals=Array.isArray(c.signals)&&c.motion?c.signals:[];
+  const labels={mouth:"嘴角横向变化",cheeks:"面颊抬升",lower_lids:"下睑联动",lip_seam:"唇缝两侧的开合"};
+  const changes=Object.keys(labels).filter(k=>signals.includes(k)).map(k=>labels[k]);
+  let note=changes.length?"本张的静态调整包括"+changes.join("、")+"。":"";
+  if(signals.includes("transition")){
+    note+="本张的鼻唇过渡是根据嘴角抬起推测的造型，不能用来判断真实组织厚度。";
+  }
+  return note;
+}
+function changed(card,m){return data.applied||((m==="snapshot"||m==="motion")&&card.motion)}
+function answer(i,m){
+  const pick=votes.get(key(i,m));
+  if(pick===undefined)return "未评价";
+  return answers[pick]+(pick<2?"（"+names[order[i]^pick]+"）":"");
+}
+function refresh(){
+  const current=cards[index],pick=votes.get(key(index,mode)),complete=ready.size===3&&failed.size===0;
+  const active=complete&&!locked&&changed(current,mode);
+  $("flash").disabled=!locked||!overlayReady||!ready.has("left")||!ready.has("right");
+  picks.forEach((id,n)=>{$(id).disabled=!active;press(id,pick===n)});
+  Array.from($("tabs").children).forEach((button,i)=>{
+    const done=["snapshot","neutral"].some(m=>votes.has(key(i,m)));
+    button.setAttribute("aria-pressed",String(i===index));
+    button.setAttribute("data-voted",String(done));
+    button.setAttribute("aria-label",code(i)+(done?"，已记录":""));
+  });
+  put("count",code(index)+"　·　已记录 "+votes.size+" 项");
+  put("reveal",votes.size?"锁定并揭晓":"跳过判断，直接查看");
+  $("reveal").className=votes.size?"primary":"";
+  $("hint").setAttribute("data-error",String(failed.size>0));
+  const noChange=!changed(current,mode);
+  put("hint",failed.size?"图片不全，无法判断这张。可换照片或查看已有灰模。":
+    !complete?"正在读取本机图片…":noChange?"此项没有启用新调整，两侧相同，无需选择。":
+    locked?(current.motion?"新增动作只用于这张照片的静态快照。":"这张照片没有新增动作。"):
+    pick===undefined?"选择更像的一边，也可以跳过。":"已记录　"+answers[pick]);
+  if(locked){
+    put("verdict","首轮 A 为 "+names[order[index]]+"，B 为 "+names[1-order[index]]+
+      "。照片神态　"+answer(index,"snapshot")+"　·　中性素模　"+answer(index,"neutral"));
+  }
+}
+function load(id,source,alt,rect,mirror=false){
+  const token=generation,layer=$(id);
+  layer.replaceChildren();
+  function error(){
+    if(token!==generation)return;
+    failed.add(id);ready.delete(id);layer.replaceChildren();
+    put(id+"Msg",id==="reference"?"原照不可用":"灰模图不可用");
+    refresh();
+  }
+  if(!local(source)||!Array.isArray(rect)||rect.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0){
+    error();return;
+  }
+  put(id+"Msg","读取中…");
+  const img=document.createElement("img");
+  img.style.transform=mirror?"scaleX(-1)":"none";
+  img.alt=alt;img.hidden=true;img.draggable=false;
+  img.onload=()=>{
+    if(token!==generation||failed.has(id))return;
+    img.hidden=false;ready.add(id);put(id+"Msg","");refresh();
+  };
+  img.onerror=error;layer.append(img);img.src=source;
+}
+function resetFlash(){
+  $("overlay").hidden=true;press("flash",false);put("labelB",rightLabel);
+}
+function flash(){
+  if(!locked||$("flash").disabled)return;
+  $("overlay").hidden=false;press("flash",true);put("labelB","对照中 · "+$("labelA").textContent);
+}
+function preload(source){
+  if(!local(source))return;
+  const token=generation,img=document.createElement("img");
+  img.alt="";img.draggable=false;
+  img.onload=()=>{if(token===generation){overlayReady=true;refresh()}};
+  $("overlay").append(img);img.src=source;
+}
+$("flash").onpointerdown=e=>{
+  if(e.button!==0)return;
+  $("flash").setPointerCapture?.(e.pointerId);flash();
+};
+$("flash").onpointerup=$("flash").onpointercancel=$("flash").onlostpointercapture=$("flash").onblur=resetFlash;
+window.onblur=resetFlash;
+function update(){
+  const c=cards[index];
+  generation++;ready.clear();failed.clear();
+  overlayReady=false;$("overlay").replaceChildren();
+  $("fixed").hidden=$("motion").hidden=$("flash").hidden=!locked;
+  $("motion").disabled=!locked||!c.motion;
+  $("fixed").disabled=$("motion").disabled||!data.applied;
+  if($(mode).disabled)mode="snapshot";
+  for(const m of modes)press(m,m===mode);
+  const pair=mode==="fixed"?[c.snapshot[0],c.fixed]:mode==="motion"?[c.fixed,c.snapshot[1]]:c[mode];
+  const labels=!locked?["A","B"]:mode==="motion"?["0.3 · 关闭","0.3 · 开启"]:
+    mode==="fixed"?["0.2","0.3 · 无新增动作"]:names;
+  const a=locked?0:order[index];
+  rightLabel=labels[1];resetFlash();
+  put("labelA",labels[0]);put("guide",descriptions[mode]);
+  put("heading",locked?"同机位看脸型与神态":mode==="neutral"?"哪一边的脸型更像？":"哪一边更像照片里的人？");
+  refresh();
+  load("reference",c.ref,"拟合参考照",c.photo,c.mirror);
+  load("left",pair[a],labels[0],[0,0,100,100]);
+  load("right",pair[1-a],labels[1],[0,0,100,100]);
+  if(locked){preload(pair[0]);put("actions",actionNote(c))}
+  zoom();
+}
+for(const name of areas)$(name).onclick=()=>{
+  if(!cards.length||$(name).disabled)return;
+  area=name;zoom();
+};
+for(const [i] of cards.entries()){
+  const button=document.createElement("button");
+  button.textContent=code(i);button.onclick=()=>{index=i;update()};
+  $("tabs").append(button);
+}
+for(const m of modes)$(m).onclick=()=>{
+  if(!cards.length||$(m).disabled||m===mode)return;
+  mode=m;update();
+};
+picks.forEach((id,n)=>{$(id).onclick=()=>{
+  if(locked||!cards.length||$(id).disabled)return;
+  const k=key(index,mode);
+  if(votes.get(k)===n)votes.delete(k);else votes.set(k,n);
+  refresh();
+}});
+function feedback(){
+  const results=[];
+  for(const [i] of cards.entries()){
+    for(const m of ["snapshot","neutral"]){
+      const pick=votes.get(key(i,m));
+      if(pick===undefined)continue;
+      results.push({id:code(i),mode:m,A:names[order[i]],B:names[1-order[i]],choice:choices[pick],
+        selected:pick<2?names[order[i]^pick]:null});
+    }
+  }
+  return JSON.stringify({context:"tissue_fit_photo_review",votes:results},null,2);
+}
+$("reveal").onclick=()=>{
+  if(locked||!cards.length)return;
+  locked=true;$("blind").hidden=true;$("details").hidden=false;
+  put("intro","已锁定选择。按住 F 在右侧原位查看左图，松开复原。");
+  put("title",data.title||"本次调整");put("notes",data.notes.join("\n"));put("credit",data.credit||"");
+  $("save").disabled=!votes.size;$("summary").value=feedback();
+  update();$("heading").focus();
+};
+$("save").onclick=()=>{
+  if(!locked||!votes.size)return;
+  const url=URL.createObjectURL(new Blob([feedback()],{type:"application/json;charset=utf-8"}));
+  const a=document.createElement("a");
+  a.href=url;a.download="portrait-fit-tissue-feedback.json";document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+function flashKey(e){return e.key.toLowerCase()==="f"||(e.target===$("flash")&&[" ","Enter"].includes(e.key))}
+document.onkeyup=e=>{if(flashKey(e))resetFlash()};
+document.onkeydown=e=>{
+  if(!cards.length||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.target.isContentEditable||
+     ["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;
+  if(locked&&flashKey(e)){e.preventDefault();flash();return}
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    e.preventDefault();index=(index+cards.length+(e.key==="ArrowRight"?1:-1))%cards.length;
+    update();$("tabs").children[index].focus();
+  }else if(!locked&&/^[1-4]$/.test(e.key)){
+    e.preventDefault();$(picks[Number(e.key)-1]).click();
+  }
+};
+$("summary").value="";$("details").hidden=true;$("blind").hidden=false;$("viewer").hidden=!cards.length;
+if(!localPage){
+  put("heading","请从本机打开对照页");put("intro","本页不从网页地址或共享目录读取图片。请在本机工程目录中打开。");
+}else if(cards.length)update();
+else{
+  put("heading","暂无可对照的机位");put("intro","请检查建模照片和对应的机位记录。");
+}
+</script></body></html>

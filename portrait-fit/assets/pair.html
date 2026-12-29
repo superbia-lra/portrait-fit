@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Portrait Fit · 隐藏版本看脸型</title>
+<style>
+:root{font:16px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#172e2a;background:#f7f7f0;--accent:#176251}
+*{box-sizing:border-box}main{max-width:1460px;margin:auto;padding:26px clamp(14px,4vw,60px) 40px}
+header,nav,.tools,.options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #b7c7be;font-weight:700}
+h1{margin:18px 0 2px;line-height:1.3;font-size:clamp(23px,3vw,38px)}p,figure{margin:0}p,.help,small{color:#4c625b;font-size:14px}
+nav{padding:16px 0}button,select{border:1px solid #b0c1b9;background:#fffdf7;border-radius:7px;cursor:pointer;padding:8px 15px;color:inherit;font:inherit}
+button:not(:disabled):hover{border-color:#478477;background:#dcece2}
+button[aria-pressed="true"],button[aria-pressed="true"]:not(:disabled):hover,#reveal:not(:disabled){color:white;background:var(--accent);border-color:var(--accent)}
+button:disabled,select:disabled{opacity:.55;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #cc7040;outline-offset:2px}
+.sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pane{position:relative;overflow:hidden;aspect-ratio:1;background:radial-gradient(circle at 52% 30%,#485557,#252f34 88%);border-radius:8px}
+img{width:100%;height:100%;position:absolute;left:0;top:0;max-width:none;image-orientation:from-image}
+figcaption{font-weight:700;padding:6px 0 8px;text-align:center}
+.tools{border-top:1px solid #d0dad0;border-bottom:1px solid #d0dad0;padding:14px 0;justify-content:space-between;margin:10px 0}
+#hint{min-height:26px;color:var(--accent);font-weight:600;margin-bottom:6px}
+textarea{width:100%;padding:12px;font:15px/1.65 "Microsoft YaHei UI",sans-serif;min-height:160px;resize:vertical;border:1px solid #c1d1c5;border-radius:8px;color:#17332d;background:#e7efe7;margin:6px 0}
+footer{font-size:13px;color:#53645f;margin-top:20px}
+@media(max-width:740px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ref{grid-column:1/-1;width:min(60vw,30vh);justify-self:center}button,select{font-size:14px;padding:7px 12px}.options{gap:5px}header small{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><span>Portrait Fit　/　脸型复核</span><small>仅在本页记录 · 不上传 · 不自动采用</small></header>
+<h1>哪一版更接近照片？</h1>
+<p>按部位判断。两版使用相同的相机、表情和照明。A、B 顺序在打开时随机确定，切换照片时保持不变。</p>
+<nav id="tabs" aria-label="选择参考照片"></nav>
+<div class="sheet">
+<figure class="ref"><div class="pane"><img id="reference" alt="实拍参考"></div><figcaption>实拍参考</figcaption></figure>
+<figure><div class="pane"><img id="left" alt="左侧灰模 A"></div><figcaption id="nameA">A</figcaption></figure>
+<figure><div class="pane"><img id="right" alt="右侧灰模 B"></div><figcaption id="nameB">B</figcaption></figure>
+</div>
+<div class="tools">
+<label>判断部位　<select id="region"><option>整体</option><option>眼窝与眼睑</option><option>鼻唇颏</option><option>下颌</option><option>面颊</option></select></label>
+<div class="options">
+<button id="pickA" disabled>更像 A</button><button id="pickB" disabled>更像 B</button><button id="neither" disabled>都不像</button><button id="same" disabled>看不出区别</button>
+</div>
+<button id="reveal" disabled>结束并揭晓</button>
+</div>
+<p id="hint" role="status" aria-live="polite"></p>
+<textarea id="summary" aria-label="复核记录，可复制" readonly hidden></textarea>
+<p>每张照片可分别记录多个部位。再次点击同一选择可取消。揭晓后结果锁定，复制文字即可保留本次判断。刷新或关闭页面会清空记录。</p>
+<footer>仅显示有原照且两版都能对齐的画面。共同机位取两版估计值的中间值，只用于观察形状。数值报告按两版各自的机位另算。手改和多个滑杆可能同时产生差异，局部偏好不能代替整体验收。原照被移动或替换后需重新核对。仅供本机使用。</footer>
+</main>
+<script type="application/json" id="dataset">__PAIR_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const D=JSON.parse($("dataset").textContent);
+$("summary").hidden=true;$("summary").value="";
+const first=Math.random()<.5?0:1, order=[first,1-first];
+const labels=order.map(j=>D.versions[j]),votes=new Map();
+const buttons=["pickA","pickB","neither","same"].map($), choices=["A","B","都不像","看不出区别"];
+let index=0, generation=0, locked=false, loaded=new Set(), failed=false;
+function key(){return D.cards[index].id+" · "+($("region").value||"整体")}
+function refresh(){
+ const ready=loaded.size===3&&!failed,answer=votes.get(key());
+ buttons.forEach((b,j)=>{b.disabled=locked||!ready;b.setAttribute("aria-pressed",String(answer===j))});
+ $("reveal").disabled=locked||votes.size===0;
+ $("region").disabled=locked;
+ $("hint").textContent=failed?"图片缺失或格式不受支持，本图无法评判。":!ready?"正在加载本机图片…":locked?"已揭晓。下方文字可复制，未更改任何版本。":"已记录 "+votes.size+" 项。"+(answer===undefined?"":key()+" · "+choices[answer]);
+}
+function update(){
+ const c=D.cards[index], token=++generation;
+ loaded=new Set();failed=false;refresh();
+ for(const [j,b] of Array.from($("tabs").children).entries())b.setAttribute("aria-pressed",String(j===index));
+ const [x,y,w,h]=c.photo;
+ Object.assign($("reference").style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%",transform:c.mirror?"scaleX(-1)":"none"});
+ const sources=[c.ref,c.images[order[0]],c.images[order[1]]];
+ ["reference","left","right"].forEach((id,n)=>{
+  const img=$(id);img.hidden=true;
+  img.onload=()=>{if(token!==generation)return;img.hidden=false;loaded.add(id);refresh()};
+  img.onerror=()=>{if(token!==generation)return;img.hidden=true;failed=true;refresh()};
+  img.src=sources[n];
+ });
+}
+D.cards.forEach((c,j)=>{
+ const b=document.createElement("button");b.textContent=c.id;
+ b.onclick=()=>{index=j;update()};$("tabs").append(b);
+});
+$("region").onchange=refresh;
+buttons.forEach((b,j)=>{b.onclick=()=>{
+ if(locked||b.disabled)return;
+ const k=key();if(votes.get(k)===j)votes.delete(k);else votes.set(k,j);
+ refresh();
+}});
+$("reveal").onclick=()=>{
+ if(locked||!votes.size)return;
+ locked=true;
+ $("nameA").textContent="A · "+labels[0];$("nameB").textContent="B · "+labels[1];
+ const lines=["A = "+labels[0]+"  /  B = "+labels[1]+"    仅记录观感，未采用版本"];
+ for(const [k,j] of votes)lines.push(k+" · "+choices[j]+(j<2?"（"+labels[j]+"）":""));
+ $("summary").value=lines.join("\n");$("summary").hidden=false;refresh();
+};
+update();
+</script>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Portrait Fit · 神韵对照</title>
+<style>
+:root{--ink:#162723;--faint:#526461;--paper:#f4f4ee;--line:#ccd6cd;--brand:#165a50;--accent:#b54c26}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1450px;margin:auto;padding:0 clamp(15px,4vw,68px) 36px}
+header,.mark,nav,.row,.group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid #a9b5ad}
+.mark{font-size:19px;font-weight:720;letter-spacing:-.7px}.mark svg{width:31px;height:31px}
+.tag{font-size:13px;background:#e3ebe2;color:var(--brand);border-radius:24px;padding:4px 12px}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(24px,3vw,38px);line-height:1.3;letter-spacing:-1px;font-weight:660;margin:22px 0 5px}
+h2{font-size:18px;font-weight:650}p,footer,small{font-size:14px;color:var(--faint)}
+nav{gap:6px;margin:17px 0 14px;flex:1}
+#tabs button{font-family:Consolas,monospace;font-weight:600;position:relative}
+#tabs button[data-voted=true]::after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;background:currentColor;border-radius:50%}
+#count{font-variant-numeric:tabular-nums;font-size:14px;color:var(--brand)}
+button,select{background:#fcfcf7;font:inherit;font-size:14px;color:inherit;border:1px solid #b8c5bb;border-radius:7px;cursor:pointer;line-height:1.4;padding:8px 13px;min-height:39px}
+button:hover:enabled,select:hover{background:#e1e9df}
+button[aria-pressed=true],button.primary:enabled{background:var(--brand);color:white;border-color:var(--brand)}
+button.primary:hover:enabled{background:#10483f}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:3px solid #d57249;outline-offset:3px}
+.sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pane{position:relative;overflow:hidden;aspect-ratio:var(--ratio,1);background:radial-gradient(circle at 52% 30%,#485557,#252f34 88%);border-radius:9px;isolation:isolate}
+.layer,.fallback{position:absolute;inset:0}
+.fallback{display:grid;place-items:center;padding:10px;color:#f2f5ee;text-align:center;font-size:14px}
+.layer img{position:absolute;image-orientation:from-image;max-width:none}
+#overlay{background:radial-gradient(circle at 52% 30%,#485557,#252f34 88%);pointer-events:none}
+figcaption{text-align:center;font-size:15px;font-weight:650;padding:7px 0}
+.panel{background:#e7ede4;border-radius:8px;padding:13px 15px;gap:11px;margin-top:6px}
+.group{gap:7px}#picks button{min-width:6.1em}
+#hint{margin-top:9px;min-height:23px;color:var(--brand)}
+#hint[data-error=true]{color:#93401d}
+#tools{margin:0 0 13px}.label{font-size:14px;color:var(--faint);margin-right:3px}
+#flash{touch-action:none;user-select:none;-webkit-user-select:none}
+#report{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+#title,#notes{overflow-wrap:anywhere}#notes{white-space:pre-line}
+#verdict{padding:8px 13px;border-left:3px solid var(--accent);margin:13px 0;color:var(--ink)}
+details{margin-top:8px}summary{color:var(--brand);cursor:pointer;width:fit-content}
+textarea{margin-top:9px;padding:12px;width:100%;min-height:150px;resize:vertical;background:#fafbf6;color:var(--ink);border:1px solid #b8c5bb;border-radius:7px}
+footer{border-top:1px solid var(--line);margin-top:22px;padding-top:13px;font-size:13px}
+@media(max-width:780px){
+  main{padding:0 12px 25px}header{padding:13px 0}.mark{font-size:17px}.mark svg{width:27px;height:27px}
+  h1{margin-top:16px}.sheet{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .ref{grid-column:1/-1;width:calc((100% - 6px)/2);justify-self:center}
+  button,select{padding:8px 10px;min-height:42px}nav{flex-basis:100%;margin:12px 0 0}#count{margin-bottom:9px}
+  .panel{padding:10px}.group{gap:6px}#picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #picks button{min-width:0}#reveal{width:100%}figcaption{padding:4px 0;font-size:14px}
+  .label{width:100%}.fallback{font-size:12px;padding:3px}
+}
+@media(min-width:560px) and (max-width:780px) and (orientation:landscape){
+  .sheet{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ref{grid-column:auto;width:100%}#picks{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
+</head>
+<body><main>
+<header>
+  <div class="mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#145649"/><g stroke="#e8f0dd" stroke-width="1.35"><path d="M9 9q7-6 14 0l-1 11-6 6-6-6zM9.5 13q6.5 3 13 0M10 19l6-2 6 2M16 6v20"/></g></svg>Portrait Fit</div>
+  <span class="tag">神韵对照 · 拟合照回看</span>
+</header>
+<h1 id="heading" tabindex="-1">哪一版更像照片里的人？</h1>
+<p id="intro">先看整体感觉。两版与参考照用同一视角，A、B 顺序随机，切换照片时保持不变。</p>
+<div id="viewer">
+  <div class="row"><nav id="tabs" aria-label="切换拟合照片"></nav><span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div>
+  <section id="tools" hidden aria-label="查看局部和图层">
+    <div class="row panel">
+      <div class="group" role="group" aria-label="对照内容">
+        <span class="label">对照</span>
+        <button id="geometry">几何精修</button><button id="brow">加眉形</button><button id="gaze">加视线</button><button id="pose">表情细节</button><button id="tone">五官明暗</button><button id="full">合看可用图层</button>
+      </div>
+      <div class="group" role="group" aria-label="同步放大">
+        <span class="label">查看</span>
+        <button id="face">全脸</button><button id="eyes">眉眼</button><button id="nose">鼻部</button><button id="mouth">嘴部</button>
+      </div>
+      <button id="flash" aria-keyshortcuts="F" disabled>按住对照 · F</button>
+    </div>
+  </section>
+  <div class="sheet" id="sheet">
+    <figure class="ref"><div class="pane"><span class="fallback" id="referenceMsg"></span><div id="reference" class="layer"></div></div><figcaption>拟合参考照</figcaption></figure>
+    <figure><div class="pane"><span class="fallback" id="leftMsg"></span><div id="left" class="layer"></div></div><figcaption id="labelA">A</figcaption></figure>
+    <figure><div class="pane"><span class="fallback" id="rightMsg"></span><div id="right" class="layer"></div><div id="overlay" class="layer" aria-hidden="true" hidden></div></div><figcaption id="labelB">B</figcaption></figure>
+  </div>
+  <div id="blind">
+    <div class="row panel">
+      <div class="group" id="picks" role="group" aria-label="记录第一印象">
+        <button id="pickA" aria-keyshortcuts="1" disabled>A 更像</button><button id="pickB" aria-keyshortcuts="2" disabled>B 更像</button>
+        <button id="neither" aria-keyshortcuts="3" disabled>都不像</button><button id="same" aria-keyshortcuts="4" disabled>难分高下</button>
+      </div>
+      <button id="reveal">跳过判断，直接查看</button>
+    </div>
+    <p id="hint" role="status" aria-live="polite"></p>
+    <p>按 1 至 4 选择，再按一次可取消。用 ← → 换照片。可只评一张，揭晓后全部照片的判断都会锁定。</p>
+  </div>
+  <div id="details" hidden>
+    <p id="guide" role="status" aria-live="polite"></p>
+    <p id="verdict"></p>
+    <div class="row">
+      <h2>第一印象记录</h2>
+      <div class="group">
+        <label for="reviewer">评价者（选填）</label>
+        <select id="reviewer" autocomplete="off">
+          <option value="unspecified">未说明</option><option value="self">本人</option>
+          <option value="familiar">熟悉本人的人</option><option value="other">其他</option>
+        </select>
+        <button class="primary" id="save">导出反馈 JSON</button>
+      </div>
+    </div>
+    <p>只导出照片编号、A/B 对应关系、选择和自报的评价者类型。没有照片、路径或姓名。刷新或关闭本页会清空记录。</p>
+    <details><summary>查看或复制反馈</summary><textarea readonly autocomplete="off" id="summary" aria-label="本次反馈"></textarea></details>
+    <section id="report"><h2 id="title"></h2><p id="notes"></p></section>
+  </div>
+</div>
+<footer>照片参与过拟合，本页只能回看这些角度。判断只代表本次观感，不能说明换一次拍摄仍能认出本人。仅在本机读取图片，不上传、不改动模型。请勿外发含原照链接的网页。</footer>
+</main>
+<script type="application/json" id="dataset">__LIKENESS_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function put(id,text){
+  const el=$(id);
+  if(el.textContent!==text)el.textContent=text;
+}
+// Reject network locations and UNC shares even when opened as file: URLs.
+function localFile(url){
+  return url?.protocol==="file:"&&url.host===""&&/^\/[^/]/.test(url.pathname)&&!/%(?:2f|5c|00)/i.test(url.pathname);
+}
+const localPage=localFile(window.location);
+const data=JSON.parse($("dataset").textContent), cards=localPage?data.cards:[];
+const order=Math.random()<.5?["before","after"]:["after","before"];
+const names={before:"精修前",after:"几何精修后",brow:"精修后 + 眉形",gaze:"精修后 + 视线",pose:"精修后 + 表情细节",tone:"精修后 + 五官明暗",full:"精修后 + 可用图层"};
+const picks=["pickA","pickB","neither","same"], choices=["A","B","neither","same"];
+const answers=["A 更像","B 更像","都不像","难分高下"];
+const modes=["geometry","brow","gaze","pose","tone","full"], regions=["face","eyes","nose","mouth"];
+const votes=new Map(), ready=new Set(), failed=new Set();
+let index=0, generation=0, locked=false, mode="geometry", region="face";
+
+// Keep the feedback schema independent of source paths, filenames, notes and title.
+function code(i){
+  const id=cards[i].id;
+  return typeof id==="string" && /^P\d{1,8}$/.test(id)?id:"P"+String(i+1).padStart(2,"0");
+}
+function feedback(){
+  if(!locked)return;
+  const who=$("reviewer").value;
+  const report={context:"fit_photo_review",reviewer:["self","familiar","other"].includes(who)?who:"unspecified",
+    A:order[0],B:order[1],votes:[]};
+  for(const [i,c] of votes){
+    report.votes.push({id:code(i),choice:choices[c],selected:order[c]??null});
+  }
+  $("summary").value=JSON.stringify(report,null,2);
+  $("save").disabled=!votes.size;
+}
+$("reviewer").value="unspecified";
+$("reviewer").onchange=feedback;
+$("save").onclick=()=>{
+  if(!locked||!votes.size)return;
+  feedback();
+  const url=URL.createObjectURL(new Blob([$("summary").value],{type:"application/json;charset=utf-8"}));
+  const link=document.createElement("a");
+  link.href=url;link.download="portrait-fit-feedback.json";
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+
+// _reference emits relative URLs or local file:/// URLs on another drive.
+function local(src){
+  if(!localPage||typeof src!=="string"||!src||/[\s\\\x00-\x1f]/.test(src))return false;
+  if(src.startsWith("/")||(src.includes(":")&&!/^file:\/\/\/[^/]/i.test(src)))return false;
+  try{return localFile(new URL(src,window.location.href))}catch{return false}
+}
+function validRect(a){
+  return Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[2]>0&&a[3]>0;
+}
+function box(c,r){
+  if(r==="face")return [0,0,1,1];
+  const a=c.focus?.[r];
+  if(!validRect(a)||a[0]<0||a[1]<0||a[0]+a[2]>1.000001||a[1]+a[3]>1.000001)return null;
+  return a;
+}
+function pressed(button,yes){button.setAttribute("aria-pressed",String(yes))}
+function refresh(){
+  const c=votes.get(index);
+  Array.from($("tabs").children).forEach((button,i)=>{
+    pressed(button,i===index);
+    button.setAttribute("data-voted",String(votes.has(i)));
+    button.setAttribute("aria-label",code(i)+(votes.has(i)?"，已记录":""));
+  });
+  put("count",code(index)+"　·　已评 "+votes.size+" / "+cards.length);
+  const complete=["reference","left","right"].every(id=>ready.has(id));
+  picks.forEach((id,j)=>{$(id).disabled=locked||!complete;pressed($(id),c===j)});
+  if(!locked){
+    put("reveal",votes.size?"锁定并揭晓":"跳过判断，直接查看");
+    $("reveal").className=votes.size?"primary":"";
+    $("hint").setAttribute("data-error",String(failed.size>0));
+    put("hint",failed.size?"图片不全，无法判断这张。可切换照片或直接查看现有图层。":
+      !complete?"正在读取本机图片…":c===undefined?"选一个最接近第一印象的答案。":code(index)+" 已记录 · "+answers[c]);
+    return;
+  }
+  $("flash").disabled=!["left","right","overlay"].every(id=>ready.has(id));
+  put("guide",failed.has("left")||failed.has("right")?"未能读取对照图，请检查本机文件或切换图层。":
+    failed.has("overlay")?"按住对照暂不可用，可直接比较两张灰模。":
+    "按住 F 或“按住对照”，右图原位显示左图，松开复原。← → 换照片。灰色按钮表示本图缺少对应资料。");
+}
+function position(){
+  const card=cards[index], [x,y,w,h]=box(card,region);
+  $("sheet").style.setProperty("--ratio",w+" / "+h);
+  for(const id of ["left","right","reference","overlay"]){
+    const img=$(id).children[0];
+    if(!img)continue;
+    const [left,top,width,height]=id==="reference"?card.photo:[0,0,100,100];
+    Object.assign(img.style,{left:(left-100*x)/w+"%",top:(top-100*y)/h+"%",
+      width:width/w+"%",height:height/h+"%",transform:id==="reference"&&card.mirror?"scaleX(-1)":"none"});
+  }
+  for(const r of regions)pressed($(r),r===region);
+}
+function load(id,src,alt){
+  const current=generation, layer=$(id), overlay=id==="overlay";
+  layer.replaceChildren();
+  if(!overlay)put(id+"Msg","读取中…");
+  function error(){
+    if(current!==generation)return;
+    failed.add(id);ready.delete(id);
+    layer.replaceChildren();
+    if(!overlay)put(id+"Msg",id==="reference"?"原照不可用":"灰模图不可用");
+    refresh();
+  }
+  if(!local(src)||(id==="reference"&&!validRect(cards[index].photo))){error();return}
+  // A fresh node per request prevents a late image event from unlocking another card.
+  const img=document.createElement("img");
+  img.alt=alt;img.hidden=true;img.draggable=false;
+  img.onload=()=>{
+    if(current!==generation||failed.has(id))return;
+    img.hidden=false;ready.add(id);
+    if(!overlay)put(id+"Msg","");
+    refresh();
+  };
+  img.onerror=error;
+  layer.append(img);img.src=src;
+}
+function update(){
+  generation++;ready.clear();failed.clear();unflash();
+  const c=cards[index];
+  for(const m of modes)$(m).disabled=m!=="geometry"&&!local(c[m]);
+  for(const r of regions)$(r).disabled=!box(c,r);
+  if($(mode).disabled)mode="geometry";
+  if($(region).disabled)region="face";
+  for(const m of modes)pressed($(m),mode===m);
+  const [a,b]=!locked?order:mode==="geometry"?["before","after"]:["after",mode];
+  put("labelA",locked?names[a]:"A");put("labelB",locked?names[b]:"B");
+  if(locked){
+    const v=votes.get(index);
+    const choice=v===undefined?"未评价":answers[v]+(v<2?"（"+names[order[v]]+"）":"");
+    put("verdict",code(index)+" 第一印象 · "+choice+"　　首轮 A 为"+names[order[0]]+"，B 为"+names[order[1]]+"。");
+  }
+  load("reference",c.ref,"拟合参考照");
+  load("left",c[a],$("labelA").textContent);
+  load("right",c[b],$("labelB").textContent);
+  if(locked)load("overlay",c[a],"");
+  position();refresh();
+}
+for(const [i] of cards.entries()){
+  const button=document.createElement("button");
+  button.textContent=code(i);button.onclick=()=>{index=i;update()};
+  $("tabs").append(button);
+}
+picks.forEach((id,n)=>{
+  $(id).onclick=()=>{
+    if(locked||$(id).disabled)return;
+    if(votes.get(index)===n)votes.delete(index);else votes.set(index,n);
+    refresh();
+  };
+});
+$("reveal").onclick=()=>{
+  if(locked||!cards.length)return;
+  locked=true;$("blind").hidden=true;$("tools").hidden=false;$("details").hidden=false;
+  put("heading","从轮廓看到眼神");
+  put("intro","先看精修前后的形状。切到辅助图层时，左侧固定为几何精修后的灰模，右侧显示辅助效果。辅助层只供观察。");
+  put("title",data.title);put("notes",data.notes.join("\n"));
+  feedback();update();$("heading").focus();
+};
+for(const m of modes)$(m).onclick=()=>{if(locked&&!$(m).disabled){mode=m;update()}};
+for(const r of regions)$(r).onclick=()=>{if(locked&&!$(r).disabled){region=r;position()}};
+
+function flash(){
+  if(!locked||$("flash").disabled)return;
+  $("overlay").hidden=false;pressed($("flash"),true);
+  put("labelB","对照中 · "+$("labelA").textContent);
+}
+function unflash(){
+  $("overlay").hidden=true;pressed($("flash"),false);
+  if(locked)put("labelB",names[mode==="geometry"?"after":mode]);
+}
+$("flash").onpointerdown=e=>{
+  if(e.button!==0)return;
+  $("flash").setPointerCapture?.(e.pointerId);flash();
+};
+$("flash").onpointerup=$("flash").onlostpointercapture=$("flash").onpointercancel=$("flash").onblur=unflash;
+window.onblur=unflash;
+function compareKey(e){return e.key.toLowerCase()==="f"||(e.target===$("flash")&&[" ","Enter"].includes(e.key))}
+document.onkeyup=e=>{if(compareKey(e))unflash()};
+document.onkeydown=e=>{
+  if(!cards.length||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.target.isContentEditable||
+    ["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;
+  if(locked&&compareKey(e)){e.preventDefault();flash();return}
+  if(e.repeat)return;
+  if(["ArrowLeft","ArrowRight"].includes(e.key)){
+    e.preventDefault();index=(index+(e.key==="ArrowLeft"?-1:1)+cards.length)%cards.length;
+    update();
+    $("tabs").children[index].focus();
+  }else if(!locked&&/^[1-4]$/.test(e.key)){
+    e.preventDefault();$(picks[Number(e.key)-1]).click();
+  }
+};
+$("details").hidden=true;$("tools").hidden=true;$("blind").hidden=false;
+$("summary").value="";$("viewer").hidden=!cards.length;
+if(!localPage){
+  put("heading","请从本机打开对照页");
+  put("intro","为保护照片隐私，网页地址和网络共享目录无法加载图片。请在本机工程目录中双击打开此文件。");
+}else if(cards.length)update();
+else{put("heading","暂无可对照的拟合照片");put("intro","请检查拟合结果和照片来源。")}
+</script></body></html>

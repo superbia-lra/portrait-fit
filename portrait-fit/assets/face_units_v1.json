@@ -1,0 +1,31 @@
+{
+  "asset": "Face Units",
+  "author": "Mika Suominen",
+  "base_blob": "d26635e9326e3cca30778fd7b9c00062b03cce09",
+  "declaration": "https://github.com/naver/anny/blob/8f35dc2df1c4062fd2fae86734f9705de50c0c2b/README.md#license",
+  "license": "CC0-1.0",
+  "schema": "portrait-face-units-1",
+  "sha256": "837793b9e35989d5ef6c38218a49cfb493d1b8d65f54f1722cc76a7b2e2531f9",
+  "source": "https://github.com/naver/anny/tree/8f35dc2df1c4062fd2fae86734f9705de50c0c2b/src/anny/data/faceunits01/targets/faceunits",
+  "source_blobs": {
+    "cheekSquintLeft": "b11ff93ffdbd576d47feaca201b1534f93e772d6",
+    "cheekSquintRight": "7c1cccbcc8a372ba7049184b65138fcfc3650d17",
+    "eyeBlinkLeft": "95dff0b5b60013afff071510fb72d10ece374f24",
+    "eyeBlinkRight": "925b68844d1758ce5edff8ab2df238476af31508",
+    "eyeSquintLeft": "d510da4e8cde26e4e5df70893b4fc0eb01dcea9e",
+    "eyeSquintRight": "286c5c85f975797f94b40cae1b61bc4303d631b0",
+    "eyeWideLeft": "644dc97fa2862ada3ad4ac54cbb599a747eb50b2",
+    "eyeWideRight": "ffc7a3ea10e557a597c6f3074e72a5dbdede753d",
+    "mouthSmileLeft": "0099ea117286fe7bcceb0d5b999ced31c100e5ee",
+    "mouthSmileRight": "b99c320c7b2233140b2a9be9f90e6bce9a8d987c",
+    "mouthStretchLeft": "813bd333bd6c2e707abe43fd8d3d2cafff95fd57",
+    "mouthStretchRight": "a0197b3f81eba0a21bddfbbb43ea32357701880a",
+    "mouthUpperUpLeft": "80ecf53e8b81d80bdaef8df95652036c1066997f",
+    "mouthUpperUpRight": "2f2f2ad72b2c3e8b9b61b0f7fddd8f97d3529fb5",
+    "noseSneerLeft": "a149ddf36ea31afe56909f9efab633c3d085b9e7",
+    "noseSneerRight": "808797295ff9342d43afde142a6061a3a5f38f81"
+  },
+  "topology": "f698f2d9f512dabab0fb00897ada282deb71cf50bf9bdf0ce6574b542cb40978",
+  "transformation": "Original index mapping to the head cage, centimetre scale x10, neck cap and boundary fixed.",
+  "version": "8f35dc2df1c4062fd2fae86734f9705de50c0c2b"
+}

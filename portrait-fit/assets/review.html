@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Portrait Fit · 同机位对照</title>
+<style>
+:root{--ink:#162723;--faint:#586966;--paper:#f4f4ee;--line:#d5dcd3;--brand:#165a50;--accent:#cb5428}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1450px;margin:auto;padding:0 clamp(15px,4vw,68px) 44px}
+header,nav,.bar,.tools,.mark,.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:23px 0 20px;border-bottom:1px solid #a9b5ad}
+.mark{font-size:19px;font-weight:720;letter-spacing:-.7px;gap:10px}
+.mark svg{width:31px;height:31px}.meta,small{color:var(--faint)}
+.mono,.kicker,.label,.quantity{font-family:Consolas,"SFMono-Regular",monospace;font-variant-numeric:tabular-nums}
+.kicker,.label{font-size:12px;letter-spacing:1.5px;color:var(--brand);font-weight:bold}
+h1,h2,p,figure,dl,dd{margin:0}h1{letter-spacing:-1.6px;font-size:clamp(26px,3vw,44px);line-height:1.25;font-weight:670}
+h2{font-size:21px;font-weight:650;line-height:1.35}
+.lead{display:flex;align-items:end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:30px 0 22px}
+.lead p,.hint{color:var(--faint);max-width:62em;font-size:14px;margin-top:7px}
+#linkage{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;margin-bottom:15px;padding:12px 14px;background:#e3ece3;border:1px solid #c2d4c7;border-radius:9px}
+#linkage a{display:inline-block;background:#145649;color:#fff;text-decoration:none;border-radius:7px;padding:11px 17px;font-weight:650}
+#linkage a:hover{background:#0d453b}#linkage a:focus-visible{outline:3px solid #dc835f;outline-offset:3px}
+#linkage small{font-size:14px;color:#354f46;flex:1 1 18em}
+.count{font-size:32px;line-height:1.1}.count span{font-size:16px;color:var(--faint)}
+nav{align-items:center;justify-content:flex-start;border-bottom:1px solid var(--line);gap:6px;padding-bottom:14px}
+button{font:inherit;font-size:14px;line-height:1.35;color:var(--ink);font-weight:500;background:transparent;border:1px solid #c2cbc2;cursor:pointer;padding:8px 12px;border-radius:6px}
+button:hover{background:#e1e9df}button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:white}
+button:focus-visible,input:focus-visible{outline:3px solid #dc835f;outline-offset:2px}
+#idTitle{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap}
+.bar{padding:18px 0 13px}.tag{color:#17564c;background:#e3ebe2;padding:3px 11px;border-radius:20px;font-size:13px}
+.sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.pane{position:relative;overflow:hidden;aspect-ratio:1;background:radial-gradient(circle at 52% 30%,#485557,#252f34 88%);border-radius:9px;isolation:isolate}
+.pane img,.pane svg{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.pane .shot{image-orientation:from-image;inset:auto}
+.pane .fallback{color:#e1ece9;font-size:14px;text-align:center;position:absolute;top:47%;width:100%}
+.pane img[hidden], [hidden]{display:none!important}
+figcaption{display:flex;justify-content:space-between;align-items:center;padding:10px 1px 7px;font-size:14px;font-weight:620}
+figcaption span{color:var(--faint);font-size:12px;font-weight:420}
+.tools{background:#e8ece4;padding:11px 15px;border-radius:7px;margin:7px 0 20px;gap:10px}
+.controls{font-size:14px;gap:10px}input[type=range]{accent-color:var(--brand);width:clamp(120px,19vw,260px)}input[type=checkbox]{accent-color:var(--brand)}
+#glass{font-size:13px;min-width:38px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpis div{background:#fbfcf8;padding:16px 20px}dt{color:var(--faint);font-size:13px}
+dd{font:600 clamp(21px,2.2vw,32px)/1.3 Consolas,monospace;letter-spacing:-1px;margin:4px 0 3px}
+section.block{border-top:1px solid #aab6ab;margin-top:28px;padding-top:21px}
+.tablebox{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px;white-space:nowrap;text-align:right}
+td,th{border-bottom:1px solid var(--line);padding:9px 13px 9px 0}th{font-weight:520;color:var(--faint)}td{font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+.note{margin:18px 0 6px;padding:6px 16px;border-left:3px solid var(--accent);color:#495b56;font-size:14px}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:15px}.strip a{display:block;text-decoration:none;color:var(--faint);text-align:center}
+.strip img{width:100%;display:block;border-radius:7px;margin-bottom:5px}
+.strip small{display:block;font-size:12px}.strip small.inferred{color:#a4472a}
+.portrait{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:840px;margin-top:15px}
+.portrait img{width:100%;display:block;background:radial-gradient(circle at 52% 30%,#485557,#252f34 88%);border-radius:8px}
+footer{border-top:1px solid #aab6ab;margin-top:30px;padding-top:15px;color:var(--faint);font-size:13px;white-space:pre-line}
+#skipped{color:#805137;font-size:14px;overflow-wrap:anywhere;margin-top:14px}
+@media(max-width:820px){main{padding:0 14px 28px}.sheet{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.sheet>figure:last-child{grid-column:1/-1;width:min(445px,100%);justify-self:center}.kpis{grid-template-columns:repeat(2,1fr)}.kpis div{padding:13px}.lead{gap:10px}.count{font-size:27px}.strip{overflow:auto;grid-template-columns:repeat(5,minmax(135px,1fr))}figcaption{flex-wrap:wrap;gap:5px}.controls{flex-wrap:wrap}header{padding:17px 0}.meta{font-size:13px}.bar h2{font-size:17px}}
+@media print{.tools,nav{display:none}.pane{print-color-adjust:exact}.sheet{grid-template-columns:repeat(3,1fr)}.sheet>figure:last-child{grid-column:auto}.block{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><div class="mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#145649"/><g stroke="#e8f0dd" stroke-width="1.35"><path d="M9 9q7-6 14 0l-1 11-6 6-6-6zM9.5 13q6.5 3 13 0M10 19l6-2 6 2M16 6v20"/></g></svg>Portrait Fit</div><div id="title" class="meta"></div></header>
+<div class="lead"><div><div id="mode" class="kicker"></div><h1>同机位对照</h1><p id="summary"></p></div><div><div id="count" class="mono count"></div><small>已对齐 / 输入照片</small></div></div>
+<!--portrait-fit-linkage-entry-v1-->
+<div id="tissue" hidden style="margin-bottom:14px"><a href="tissue.html" style="display:inline-block;background:#145649;color:#fff;text-decoration:none;border-radius:8px;padding:11px 17px;font-weight:600">对比软组织调整前后 ↗</a> <small>分别看中性脸与照片神态，可单独关掉新增动作</small></div>
+<div id="likeness" hidden style="margin-bottom:20px"><a href="likeness.html" style="display:inline-block;background:#145649;color:#fff;text-decoration:none;border-radius:8px;padding:11px 17px;font-weight:600">查看神韵对照 ↗</a> <small>先盲看结构，再单看眉形和视线</small></div>
+<div id="viewer">
+<nav id="tabs" aria-label="按照片切换"></nav>
+<div class="bar"><div id="idTitle"><h2 id="filename"></h2><small id="angle"></small></div><span id="kind" class="tag"></span></div>
+<div class="sheet">
+<figure><div class="pane"><div class="fallback">原图离线或已变更</div><img id="reference" class="shot" alt="参考照片"></div><figcaption>参考照片<span id="src"></span></figcaption></figure>
+<figure><div class="pane"><img id="mesh" alt="同机位头模"></div><figcaption id="mc">拟合头模</figcaption></figure>
+<figure><div class="pane"><img id="copy" class="shot" alt=""><img id="fitted" alt="半透明头模"><svg id="marks" viewBox="0 0 600 600" hidden></svg></div><figcaption>叠加复核<span id="legend">拖动下方滑杆</span></figcaption></figure>
+</div>
+<div class="tools">
+<div class="controls"><button id="actual" aria-pressed="true">拟合头模</button><button id="before" aria-pressed="false">通用底模</button></div>
+<div class="controls"><label for="alpha">叠加浓度</label><input type="range" min="0" max="100" value="48" id="alpha"><output class="mono" id="glass" for="alpha">48%</output><label><input type="checkbox" id="show"> 显示测点</label></div>
+</div>
+<div class="kpis"><div><dt>共同可见点</dt><dd id="n"></dd><small id="chg"></small></div><div><dt>基准中位偏差</dt><dd id="baseM"></dd><small id="baseN"></small></div><div><dt>拟合中位偏差</dt><dd id="newM"></dd><small id="newN"></small></div><div><dt>拟合偏差 P90</dt><dd id="newP"></dd><small id="newPN"></small></div></div>
+<p class="hint" id="explain"></p>
+<p class="hint" id="macro"></p>
+<section class="block"><div class="bar" style="padding:0"><h2>按部位看偏差</h2><span class="label">01 / MEASUREMENTS</span></div>
+<div class="tablebox"><table><thead><tr><th>部位</th><th>共同 / 预定</th><th>基准中位</th><th>拟合中位</th><th>拟合 P90</th><th>少见 / 新见</th></tr></thead><tbody id="region"></tbody></table></div>
+<p class="hint">同图、同一组有效点，单位为像素。少于 6 点的部位标有 *。面颊与下颌外轮廓按当前机位重新寻找，只在表中分列。覆盖减少时，偏差下降也可能来自难点缺失。</p>
+<div class="note" id="depth"></div>
+</section></div>
+<section id="neutral" class="block" hidden><div class="bar" style="padding:0"><h2>中性灰模五视图</h2><span class="label">02 / FORM</span></div><div class="strip" id="strip"></div>
+<p class="hint">五张均为同一模型的静态渲染，角度按模型左右标注。列出的照片偏角相差不超过 17°，仅说明有相近机位。镜像未知时请勿据此判断本人左右。头顶、后脑和遮挡区多依赖模板。点击图片查看原尺寸。</p></section>
+<section id="features" class="block" hidden><div class="bar" style="padding:0"><h2>眉形对辨识度的影响</h2><span class="label">03 / BROW GUIDE</span></div>
+<p class="hint" id="browNote"></p>
+<div class="portrait"><figure><img id="clean" alt="中性头模正面"><figcaption>中性正面</figcaption></figure><figure><img id="guide" alt="中性头模与眉形辅助层"><figcaption>叠加眉形</figcaption></figure></div></section>
+<div id="skipped"></div>
+<footer><span id="credit"></span>仅供工程内审。对照图用本地路径读取拍摄原件，生成报告时已核对内容。替换或移动原件后请重新核验。请勿单独外发此页。
+相机、镜头、表情和视线为简化估计。灰模采用模型尺度，未做真实毫米标定。外部遮挡请结合照片检查。测点误差不能换算为本人相似度。</footer>
+</main>
+<script type="application/json" id="dataset">__PORTRAIT_DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById('dataset').textContent), S=D.summary, $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v;
+let i=0, original=false;
+const names={corner:'眼角',lid:'眼睑',bridge:'鼻根与鼻梁',nose:'鼻尖与鼻翼',brow:'眉弓',forehead:'额部',cheek:'面颊',lip:'嘴唇',chin:'颏部',outline:'面颊与下颌外轮廓'};
+const modes={development:'参与拟合',unverified:'拍摄来源待确认',recheck:'既有资料回查',fresh:'首次检查 · 不同拍摄组'};
+const reasons={extreme_opening:'开口过大导致初次拟合失败，重试时未用这张',no_face:'未检出稳定面部',multiple_faces:'多人图需明确目标',same_pixels_or_flip:'重复或镜像副本',duplicate:'重复观测',no_usable_points:'缺少有效点',alignment_incomplete:'未完成两侧对齐',no_plausible_pose:'未找到可靠机位',insufficient_anchors:'有效锚点不足'};
+const px=n=>n==null?'—':n.toFixed(2)+' px', norm=n=>n==null?'仅报像素':(n*100).toFixed(2)+'% 参考高度';
+put('title',S.title);document.title=S.title+' · Portrait Fit';
+put('mode',S.check?'CHECK / 冻结头形检查':'FIT / 开发照片');
+put('summary',S.check?'锁定头形，重新估计机位和动作。评分只看未参与此次对齐的鼻尖、鼻翼、颏部及外轮廓。':'先并排看轮廓和五官，再切换通用底模或调节叠加浓度。切换照片可用键盘左右方向键。');
+$('count').innerHTML=S.views.length+' <span>/ '+S.count+'</span>';
+put('before',S.base_label);
+if(S.credit)put('credit',S.credit+'\n');
+$('viewer').hidden=!S.views.length;
+for(const [j,r] of S.views.entries()){
+ const button=document.createElement('button');button.textContent=r.id+' · '+Math.round(r.yaw)+'°';button.onclick=()=>{i=j;update()};$('tabs').append(button);
+}
+function ref(id,c){
+ const a=$(id);a.hidden=!c.ref;if(!c.ref){a.removeAttribute('src');return}
+ const [x,y,w,h]=c.photo;Object.assign(a.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%',transform:c.mirror?'scaleX(-1)':'none'});
+ a.onerror=()=>{a.hidden=true};a.onload=()=>{a.hidden=false};a.src=c.ref;
+}
+function toggle(){
+ $('actual').setAttribute('aria-pressed',String(!original));$('before').setAttribute('aria-pressed',String(original));
+ const c=D.cards[i];$('mesh').src=original?c.base:c.mesh;put('mc',original?S.base_label:'拟合头模');
+ const detail=document.createElement('span');detail.textContent=S.check?'各自限区对齐':'相机与表情一致';$('mc').append(detail)
+}
+function controls(){
+ $('fitted').style.opacity=Number($('alpha').value)/100;put('glass',$('alpha').value+'%');
+ $('marks').toggleAttribute('hidden',!$('show').checked);put('legend',$('show').checked?'橙色为参考 · 青色为投影':'叠加始终显示拟合头模');
+}
+function update(){
+ const r=S.views[i],c=D.cards[i],s=r.all;
+ [...$('tabs').children].forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+ put('filename',r.id+'  /  '+r.name); put('angle','机位偏角 '+r.yaw.toFixed(1)+'°');put('kind',modes[r.kind]);put('src',r.source==='manual_sparse'?'人工稀疏标点':r.source==='detector_window'?'远景局部检测 · 请核对人物':'自动测点候选');
+ ref('reference',c);ref('copy',c); $('fitted').src=c.mesh; toggle();
+ $('marks').innerHTML=c.markers.map(([a,b,x,y])=>'<line x1="'+a+'" y1="'+b+'" x2="'+x+'" y2="'+y+'" stroke="#17251f" stroke-width="1.7"/><circle cx="'+a+'" cy="'+b+'" r="3.1" fill="#ff974d" stroke="#40301f"/><circle cx="'+x+'" cy="'+y+'" r="2.65" fill="#70f7e3" stroke="#183b36"/>').join('');
+ controls();put('n',s.common+' / '+s.planned);put('chg','少见 '+s.lost.length+' · 新见 '+s.gained.length);
+ put('baseM',px(s.base.median_px));put('baseN',norm(s.base.median_over_h));put('newM',px(s.candidate.median_px));put('newN',norm(s.candidate.median_over_h));
+ put('newP',px(s.candidate.p90_px));put('newPN',norm(s.candidate.p90_over_h));
+ put('explain',(r.scale_px?'参考高度取照片鼻根到颏底的距离，当前为 '+r.scale_px.toFixed(1)+' 像素。':'原始参考的尺度端点不可靠，仅显示本图像素。')+(S.check?'两版分别估姿，固定对齐范围，测点不参与本轮估姿。':'数字对照使用仅调机位的通用底模与含表情的拟合结果。图像切换统一机位和表情，方便单看结构。'));
+ const m=r.macro;
+ put('macro',S.method==='macro8'?'本版使用八项大形控制。完整求解未通过，保留独立收敛的大形结果。':m?'另看只调整八项大形的基准。两版共同可见 '+m.common+' 点，大形版中位偏差 '+px(m.base.median_px)+'，完整版 '+px(m.candidate.median_px)+'。此处另取交集，点数可能与上行不同。':'');
+ $('region').replaceChildren();
+ for(const [k,m] of Object.entries(r.regions)){
+  if(!m.planned)continue;
+  const tr=document.createElement('tr');
+  for(const val of [names[k]+(m.common<6?' *':''),m.common+' / '+m.planned,px(m.base.median_px),px(m.candidate.median_px),px(m.candidate.p90_px),m.lost.length+' / '+m.gained.length]){
+   const cell=document.createElement('td');cell.textContent=val;tr.append(cell);
+  }$('region').append(tr)
+ }
+ const missing=Object.entries(S.coverage).filter(([k,v])=>['nose','chin','outline'].includes(k)&&!v.depth_supported).map(([k])=>names[k]);
+ put('depth',S.check?'当前记录为'+modes[r.kind]+'。本次检查未更新头形。回查资料可能参与过原拟合，不能算独立验证。首次检查依据申报拍摄组和重复检测判断。':missing.length?'角度证据不足，'+missing.join('、')+'的纵深仍依赖模板推测。优先补同一时期、自然闭嘴、下颌无遮挡的斜侧照。':'鼻、颏和外轮廓都得到多个角度支持。仍需另一个拍摄场景或熟悉本人的人复核。')
+}
+$('alpha').oninput=controls;$('show').onchange=controls;
+$('actual').onclick=()=>{original=false;toggle()};$('before').onclick=()=>{original=true;toggle()};
+if(S.views.length){update();document.onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(['ArrowLeft','ArrowRight'].includes(e.key)){i=(i+(e.key==='ArrowLeft'?-1:1)+S.views.length)%S.views.length;update()}}}
+if(S.method==='manual')put('summary',S.check?'已冻结手改头形并重新估计机位，评分范围和对齐区域分开。':'本版接收了工作副本中的中性修正。相机和表情沿用父版本，便于逐图核对改动。');
+if(S.neutral.length){$('neutral').hidden=false;for(const n of S.neutral){const el=document.createElement('a');el.href=n.path;const img=document.createElement('img');img.src=n.path;img.alt=n.label;
+ const source=document.createElement('small');source.textContent=n.support?.length?'近似机位 '+n.support.join(' · '):'缺少相近机位 · 推测';
+ if(!n.support?.length)source.className='inferred';el.append(img,document.createTextNode(n.label),source);$('strip').append(el)}}
+if(S.tissue)$('tissue').hidden=false;
+if(S.likeness)$('likeness').hidden=false;
+if(S.brow_sources){$('features').hidden=false;$('clean').src='neutral-front.png';$('guide').src='features.png';put('browNote','从 '+S.brow_sources+' 张角度合适的照片提取眉区位置。根据表情与拍摄组选择参考，左右方向不明时采用对称眉形。眉形可在 Blender 中单独隐藏。此层不参与测量。')}
+if(S.skipped.length)put('skipped','未计入的照片　'+S.skipped.map(r=>r.id+' '+r.name+'（'+(reasons[r.reason]||r.reason)+'）').join('　'));
+</script></body></html>

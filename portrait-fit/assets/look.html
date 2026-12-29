@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src file: 'self'; base-uri 'none'; form-action 'none'">
+<title>Portrait Fit · 真人与模型对照</title>
+<style>
+:root{color-scheme:dark;--paper:#131719;--surface:#202629;--border:#343b3e;--text:#edf0ee;--soft:#a6b1b5;--accent:#bee4d4;--gold:#efca92}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--text);font:14px/1.55 "Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(96%,1870px);margin:auto;padding:19px 0 38px}
+.flex,header,nav,.group,.tools,.strip,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.tools{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--border)}
+header b{font-size:18px;font-weight:600;letter-spacing:.025em}
+.logo{display:inline-block;width:21px;height:25px;border:1.7px solid var(--accent);border-left-width:8px;border-radius:51% 50% 53% 47%/40% 38% 62% 60%;transform:rotate(-7deg);margin-right:2px}
+small,.dim{color:var(--soft);font-size:12px}
+h1{margin:0;font-size:22px;font-weight:550;letter-spacing:.05em}
+button,a{font:inherit;color:inherit} a{color:var(--accent);text-underline-offset:4px;text-decoration-color:#79968c}
+button,.action{cursor:pointer;color:#dae0e1;background:transparent;border:1px solid var(--border);border-radius:7px;min-height:34px;padding:7px 13px;line-height:1.32;text-decoration:none;white-space:nowrap}
+button:hover,.action:hover{background:#313b3d;color:white}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);color:#142f27;font-weight:600;border-color:var(--accent)}
+.group{background:var(--surface);border:1px solid #2d3336;padding:3px;border-radius:9px;gap:2px;width:max-content;max-width:100%}
+.group button{font-size:13px;padding:6px 12px;border:none;min-height:30px}
+button:disabled{cursor:default;opacity:.45}
+.action{color:var(--accent)}
+#subjects{display:flex;gap:9px;overflow:auto;padding:14px 0 6px;scrollbar-width:thin;flex-wrap:nowrap}
+#subjects button{padding:5px 12px 5px 5px;display:flex;gap:11px;align-items:center;flex:1 0 auto;text-align:left;background:#1d2225;border-color:#2e3539}
+#subjects button[aria-pressed=true]{background:#253a35;color:var(--accent);border-color:#9bc6b3}
+#subjects button img{width:42px;height:44px;object-fit:cover;border-radius:4px}
+#subjects span{display:block} #subjects b{font-size:14px;font-weight:550}#subjects small{display:block;margin-top:3px;font-size:11px;font-weight:400;color:#b9c5c5}
+#subjects button:hover{border-color:var(--soft)}
+.strip{gap:18px;padding:16px 0 12px}
+#viewList{gap:6px}#viewList button{font-size:13px;padding:7px 12px}
+#viewList button[aria-pressed=true]{background:#303b3c;color:var(--accent);border-color:#658a80}
+#viewList button[data-role=check]{border-style:dashed}
+.tools{margin-bottom:12px;gap:9px}
+#board{display:grid;gap:10px;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start;margin-inline:auto}
+figure{margin:0;background:#1b2124;overflow:hidden;border:1px solid #2e363a;border-radius:9px}
+figcaption{padding:9px 13px;display:flex;gap:9px;align-items:baseline;justify-content:space-between;font-size:14px;font-weight:530}
+figcaption small{font-weight:400}
+.image{aspect-ratio:1;position:relative;width:100%;overflow:hidden;isolation:isolate;background:repeating-linear-gradient(135deg,#20282c 0,#20282c 5px,#232b2e 5px,#232b2e 10px);user-select:none}
+.plane,.scale{position:absolute;inset:0;overflow:hidden}.scale{transform-origin:0 0}
+.plane img{display:block;position:absolute;width:100%;height:auto;top:0;left:0;max-width:none;image-orientation:from-image;user-select:none;pointer-events:none}
+.plane .missing{position:absolute;inset:35% 5% auto;padding:18px 14px;background:#242e32dd;text-align:center;color:var(--gold)}
+#board[data-mode=wipe]{max-width:min(940px,74vh)}#board[data-mode=pair]{max-width:min(1700px,148vh)}
+#board[data-mode=wipe] .image{cursor:ew-resize;touch-action:none}
+.front{clip-path:inset(0 0 0 var(--split,50%))}
+.line{position:absolute;left:var(--split,50%);width:2px;inset-block:0;transform:translateX(-1px);background:#eef5ea;box-shadow:0 0 4px #0009;pointer-events:none}
+.line::after{position:absolute;content:"↔";display:grid;place-items:center;border-radius:20px;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;background:#f1f7ef;color:#263535;box-shadow:0 2px 10px #0006;font:20px/1 system-ui}
+#sliding{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px auto 2px;color:var(--accent)}
+input[type=range]{flex:1;max-width:520px;accent-color:var(--accent)}
+#caption{display:flex;gap:9px;flex-wrap:wrap;justify-content:space-between;padding:12px 0 15px;color:#b6c3c5;font-size:13px}
+#cue{color:var(--text)}.gold{color:var(--gold)}
+.tip{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.tip strong{color:var(--accent);font-weight:550}
+#layers{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+#facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;padding:16px 0;border-block:1px solid var(--border)}
+#facts b{color:var(--accent);font-weight:550;display:block;margin-bottom:4px}
+#facts div{font-size:13px;color:#c5ced1}#facts div:last-child b{color:var(--gold)}
+details{margin:14px 0;color:#bac4c8;font-size:13px}summary{cursor:pointer;color:var(--text)}
+details p{margin:.55em 0}.credit{line-height:1.85}footer{border-top:1px solid var(--border);padding-top:15px;font-size:12px;color:var(--soft)}
+#magnifier{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:5px 0 10px;color:#c6eade;font-size:13px}
+#magnifier input{width:min(45vw,230px);accent-color:var(--accent)}
+#board.free .image{cursor:grab;touch-action:none}#board.free .image:active{cursor:grabbing}
+#board.free .image:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#board.free .line{cursor:ew-resize;pointer-events:auto}
+#board.free .line:after{font-size:17px}
+#patches,#chips,.palette{display:flex;align-items:center;flex-wrap:wrap;gap:17px}
+#patches{padding:11px 0;border-bottom:1px solid var(--border);font-size:13px}
+#chips{gap:14px;max-width:100%}
+.palette{gap:5px;color:#d0e0df}
+.colour{display:inline-block;width:28px;height:23px;border-radius:4px;border:1px solid #ffffff29}
+#chips:not(.values) code{display:none}
+.palette code{font:12px Consolas,monospace}
+#values{min-height:28px;padding:5px 10px;font-size:12px}
+#press{touch-action:none;user-select:none}
+.guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1px #101414b3)}
+#markrow{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:7px 0 9px;color:#b9c6ca;font-size:12px}
+#markrow b{display:inline-block;white-space:nowrap;font-weight:550;margin-right:12px}#numbers{color:var(--text)}#numbers span{display:inline-block;margin-right:16px}
+#toggle{font-size:13px}#toggle[aria-pressed=true]{background:#f2d09c;border-color:#f2d09c;color:#342415}
+.key{border:1px solid #5a6569;border-radius:3px;padding:0 4px;font-size:11px;margin-left:4px}
+#angle{margin-left:auto;letter-spacing:.06em}
+#reliability{display:inline-block;border-radius:4px;padding:3px 7px 3px;background:#31302a;font-size:12px;color:var(--gold)}
+#differences{margin:0 0 14px}#differences summary{font-size:14px;color:var(--accent);padding:6px 0}
+#mainGap{color:#bccaca;font-size:13px}.readout{display:grid;gap:20px;grid-template-columns:minmax(0,670px) minmax(180px,1fr);align-items:center}
+.readout table{width:100%;border-collapse:collapse;font-size:13px}.readout th,.readout td{text-align:right;padding:5px 8px;font-weight:400;border-bottom:1px solid var(--border)}
+.readout th:first-child{text-align:left;padding-left:0}.readout td:nth-child(2){color:#ffdb78}.readout td:nth-last-child(2){color:#79e5ed}
+.readout button{font-size:13px;border:0;min-height:27px;padding:4px 6px;color:var(--accent)}
+.readout button:hover{color:#fff}.pointed{background:#263738}.readout td:last-child{color:#f5f6f4}
+#markrow{scroll-margin-block-start:10px}
+@media(max-width:910px){
+ .readout{grid-template-columns:1fr;gap:5px}
+ .readout th,.readout td{padding:4px 2px;font-size:12px}
+ .readout button{font-size:12px;padding:5px 2px}
+ #mainGap{font-size:12px}
+ main{width:95%}figcaption small{display:none} header small,#angle{display:none}
+ #facts{grid-template-columns:1fr;gap:10px}.strip{gap:9px;padding:12px 0}
+ #board{gap:6px}figcaption{font-size:13px;padding:8px 9px}.group button{padding:7px 9px}
+}
+@media(max-width:650px){
+ main{padding:10px 0 25px;width:94%}header b{font-size:16px}header .action{font-size:12px}h1{font-size:18px}
+ header{padding-bottom:10px}.group button,#viewList button{font-size:12px;padding:7px 9px}.group{gap:1px}
+ #board[data-mode=layers]{grid-template-columns:repeat(2,minmax(0,1fr))}#board[data-mode=compare],#board[data-mode=motion],#board[data-mode=twoLooks],#board[data-mode=lighting],#board[data-mode=orbit]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #board[data-mode=compare] figure:first-child,#board[data-mode=motion] figure:first-child,#board[data-mode=twoLooks] figure:first-child,#board[data-mode=lighting] figure:first-child,#board[data-mode=orbit] figure:nth-child(2){grid-column:1 / -1;grid-row:1}
+ #subjects{padding-top:9px}#subjects button img{width:34px;height:37px}#subjects b{font-size:13px}#subjects button{gap:8px}
+ #caption{font-size:12px}#layers{gap:6px}#press{font-size:12px}#facts div{font-size:12px}.key{display:none}
+ #board[data-mode=wipe]{max-width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="flex"><i class="logo" aria-hidden="true"></i><b>Portrait Fit</b><span class="dim">/</span> 外观对照 <small>05　·　静态头模</small></div>
+ <div class="flex"><small>本地查看　·　原照片保留在原位置</small><a class="action" id="blend" href="look.blend">Blender 工程 ↗</a></div>
+</header>
+<nav id="subjects" aria-label="人物案例"></nav>
+<div class="strip"><h1 id="title"></h1><nav id="viewList" aria-label="照片机位"></nav><span id="angle" class="dim"></span></div>
+<div class="tools">
+ <div class="group" id="modes" aria-label="对比方式"></div>
+ <div class="flex"><div class="group" id="regions" aria-label="同步放大"></div><button id="toggle" aria-pressed="false">显示轮廓线</button></div>
+</div>
+<div id="layers" hidden><span class="dim">模型显示</span><div class="group" id="variants"></div><button id="press">按住看原照 <span class="key">空格</span></button></div>
+<div id="markrow" hidden><div><b style="color:#ffdb78">金线 · 照片测点</b><b style="color:#6ee8ee">青线 · 模型投影</b><b id="hairguide" style="color:#ffd9ff">粉虚线 · 照片发缘</b><b id="renderguide" style="color:#86ff95">绿线 · 渲染发缘估计</b></div><div id="numbers"></div></div>
+<div id="magnifier" hidden>
+ <span id="power-label">2.6 倍</span>
+ <input id="power" aria-label="同步放大倍数" type="range" min="1.2" max="5" step="0.1" value="2.6">
+ <button id="home">回到中央</button><span class="dim">拖动画面或用方向键移动，双击回到全脸。滑动对比时拖分界线。</span>
+</div>
+<div id="board"></div>
+<div id="sliding" hidden><span id="splittext">原照 50%</span><input aria-label="照片占比" type="range" min="0" max="100" value="50" id="ratio"><button id="reset">居中</button></div>
+<div id="caption"><div class="tip"><strong id="prompt"></strong><span id="cue"></span></div><span id="reliability"></span></div>
+<details id="differences" hidden>
+ <summary>照片和模型差在哪　<span id="mainGap"></span></summary>
+ <div class="readout">
+  <table aria-label="原照和头模的可见测点间距，原图像素">
+   <thead><tr><th>放大部位</th><th>原照</th><th id="beforeCell">联动关</th><th id="nowCell">联动开</th><th>差值</th></tr></thead>
+   <tbody id="readings"></tbody>
+  </table>
+  <div><p id="readingNote"></p><p>左右按画面方向。眼裂和唇缝测中央开合。鼻翼与嘴角看宽度。头发会挡住脸部边缘，可再切换到灰模核对。</p></div>
+ </div>
+</details>
+<div id="facts">
+ <div><b>来自照片</b><span id="measures"></span></div>
+ <div><b>建模补全</b><span id="generated"></span></div>
+ <div><b>还要核对</b><span id="limits"></span></div>
+</div>
+<div id="patches" hidden><span id="toneorder">画面取样　原照 → 本次完整外观</span><div id="chips"></div><button id="values" aria-pressed="false">显示色值</button><span class="dim">相同可见区域的 RGB 中位数，受灯光和曝光影响。</span></div>
+<details id="technical"><summary>查看工程、机位核验与使用说明</summary>
+ <p id="verify"></p>
+ <p>在 Blender 顶部选照片编号，按 F12 看当前静帧。头发、眉毛、睫毛、胡须、上牙弓和高领分别位于独立集合，可用大纲视图控制可见性。灰色展示领只用于遮住颈部截面。</p>
+ <p>保留原建模工程做中性修形。这里的毛发和牙列按各张照片的姿势摆放，修改形态键后须重新检查贴合。页面只比较静帧。姿态、眼神、焦距和表情均有估算误差。</p>
+ <p>对照页通过原来的路径读取照片。移动原件、跨盘拷贝或浏览器不支持原件格式时，左图可能无法显示。两张模型材质图已内嵌在工程里，其中包含人物外观信息。对外分享前请确认授权。</p>
+ <p><a id="report">重开记录</a>　<a id="source">打开本地原照</a>　<a id="original" hidden>原中性工程</a>　<a id="earlier" hidden>上次外观工程</a>　<a id="lit" hidden>试光副本</a></p>
+</details>
+<footer><div class="credit" id="credit"></div><a id="ledger" hidden>逐图署名与授权 ↗</a><span>静态 3D 渲染 · 肤色会受原片曝光及妆容影响</span></footer>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id), data=JSON.parse($("data").textContent);
+const styles={parted:"分缝长发",bob:"齐肩发",fringe:"刘海长发",swept:"上梳侧分",tucked:"耳后中长发",crop:"短发",coils:"短卷发",none:"无头发层"};
+const beards={moustache:"上唇胡",short:"短须",goatee:"山羊胡",full:"连鬓胡",stubble:"短胡茬"};
+const modes={compare:"并排看",layers:"逐层看",wipe:"滑动对比",pair:"两图放大",motion:"表情联动",twoLooks:"两版外观",lighting:"试换灯光",orbit:"左右侧看"};
+const regions={all:"全脸",eyes:"眼周",mouth:"鼻唇",hair:"发际",free:"自由放大"};
+const names={light:"参考试光",previous:"上次外观",source:"原照片",clay:"灰模",skin:"皮肤与五官",full:"完整外观",base:"关闭联动",left:"机位 −48°",right:"机位 +48°"};
+const help={light:"只换灯光",previous:"同一头模",source:"同画幅裁切",clay:"看脸形和五官",skin:"含眉睫 · 去头发",full:"统一棚灯",base:"保留基础表情",left:"额外机位",right:"额外机位"};
+const role={anchor:"取色照",fit:"另一个机位",check:"未取色补照"};
+const prompts={lighting:"同一模型、相机和材质",twoLooks:"同一头形、相机和表情",compare:"先看轮廓，再看神态",layers:"从左到右逐层增加",pair:"同一画幅比细节",wipe:"左右拖动分界线",motion:"保持同一套外观",orbit:"只换相机"};
+const cues={lighting:"中间是统一棚灯，右侧按原照两颊和可见头发的亮暗试调。两组都保留，试光只用于分辨光照影响。",twoLooks:"左边是原照，中间与右边只更换外观方案。",compare:"灰模能看出头发遮住的下颌、颧骨和额头。双击任一处可同步放大。",layers:"眉睫、虹膜和参考牙列随皮肤一起显示，最后再加头发。",pair:"按住空格暂时把模型换成原照片。",wipe:"切到灰模排查轮廓，切回彩色核对眼神和发际。",motion:"中间关掉本张的联动修正，右侧恢复原有快照。",orbit:"两边使用同一张取色照的姿势与外观，侧面是推测结果。"};
+const element=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+function button(label,active,fn){const el=element("button","",label);el.type="button";el.setAttribute("aria-pressed",String(active));el.onclick=fn;return el}
+function refID(v){return v.label||v.code}
+let picked=null,subject=0,index=0,mode=data[0].start_previous?"twoLooks":data[0].start_light?"lighting":"compare",variant="full",region="all",held=false,marks=false;
+const board=$("board"), ratio=$("ratio");
+function sel(){let d=data[subject];return [d,d.views[index]]}
+function go(d,i){picked=null;subject=d;index=i;held=false;draw()}
+function controls(id,options,chosen,set){
+ const row=$(id);row.replaceChildren();
+ for(const [key,name] of Object.entries(options)){
+    let btn=button(name,chosen===key,()=>{picked=null;set(key);draw();$(id).querySelector('[aria-pressed=true]')?.focus({preventScroll:true})});
+    btn.dataset.id=key;row.append(btn)
+ }
+}
+let center=[.5,.5];
+function clamp(x,lo,hi){return Math.max(lo,Math.min(hi,x))}
+function zoom(el,v,kind){
+ const centers={eyes:[.5,.485],mouth:[.5,.665],hair:[.5,.251]};
+ const scale={all:1,eyes:2.42,mouth:2.87,hair:1.74,free:Number($("power").value)}[region];
+ const pt=region==="free"?center:(kind==="left"||kind==="right"?null:v.focus?.[region])||centers[region]||[.5,.5];
+ const shift=t=>clamp(.5-t*scale,1-scale,0);
+ el.style.transform="translate("+shift(pt[0])*100+"%,"+shift(pt[1])*100+"%) scale("+scale+")";
+}
+function refocus(at){
+ const z=Number($("power").value),side=.5/z;
+ center=at.map(t=>clamp(t,side,1-side));
+ $("power-label").textContent=z.toFixed(1)+" 倍";
+ board.querySelectorAll(".scale").forEach(el=>zoom(el,sel()[1],"full"));
+}
+$("power").oninput=()=>refocus(center);
+$("home").onclick=()=>refocus([.5,.5]);
+function navigate(area){
+ if(mode==="orbit")return;
+ area.ondblclick=e=>{
+   picked=null;
+   if(region==="free"){region="all";draw();return}
+   const box=area.querySelector(".scale").getBoundingClientRect();
+   center=[(e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height];
+   region="free";draw()
+ };
+ if(region!=="free")return;
+ let start=null;
+ area.tabIndex=0;
+ area.setAttribute("aria-label","同步查看细节，可拖动或使用方向键");
+ const down=area.onpointerdown,move=area.onpointermove;
+ area.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   const rect=area.getBoundingClientRect();
+   if(down&&Math.abs(e.clientX-rect.left-rect.width*Number(ratio.value)/100)<=19){
+     start=null;down(e);return
+   }
+   area.setPointerCapture(e.pointerId);
+   start={x:e.clientX,y:e.clientY,c:center,side:rect.width*Number($("power").value)};
+ };
+ area.onpointermove=e=>{
+   if(!area.hasPointerCapture(e.pointerId))return;
+   if(!start){if(move)move(e);return}
+   refocus([start.c[0]+(start.x-e.clientX)/start.side,start.c[1]+(start.y-e.clientY)/start.side])
+ };
+ area.onlostpointercapture=()=>{start=null};
+ area.onkeydown=e=>{
+   const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+   if(d){e.preventDefault();refocus(center.map((v,i)=>v+d[i]*.12/Number($("power").value)))}
+ }
+}
+function trace(v,kind){
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("class","guide");svg.setAttribute("viewBox","0 0 1000 1000");svg.setAttribute("aria-hidden","true");
+ function stroke(line,ink,dash){
+   if(line.length<2)return;
+   const p=document.createElementNS(ns,"polyline");
+   p.setAttribute("fill","none");p.setAttribute("stroke",ink);
+   p.setAttribute("stroke-width","1.35");p.setAttribute("vector-effect","non-scaling-stroke");
+   p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");p.setAttribute("opacity",".9");
+   if(dash)p.setAttribute("stroke-dasharray",dash);
+   p.setAttribute("points",line.map(([x,y])=>x*1000+","+y*1000).join(" "));
+   svg.append(p)
+ }
+ const lines=kind==="base"?v.guides.base:v.guides.lines;
+ for(const [idx,[photo,model]] of lines||[]){
+    if(region==="eyes"&&idx>1||region==="mouth"&&(idx<2||idx>4)||region==="hair")continue;
+    if(kind!=="source")stroke(model,"#58fcff");
+    stroke(photo,"#ffdd65",kind!=="source"?"4 3":"")
+ }
+ if(region==="hair"||["all","free"].includes(region)&&["full","base","previous","light"].includes(kind)){
+   const edge=kind==="previous"?v.previous_hair:v.guides.render_hair;
+   for(const line of edge||[])stroke(line,"#86ff95")
+ }
+ if(["hair","all","free"].includes(region))for(const line of v.guides.hair||[])stroke(line,"#ffd0fd","6 4");
+ if(picked){
+   const point=spans(v,kind==="base").find(x=>x.key===picked);
+   const source=kind==="source";
+   if(point?.ends&&point.zoom===region){
+    const line=point.ends[source?0:1],color=source?"#ffdd65":"#58fcff";
+    stroke(line,color,"2 2");
+    for(const [x,y] of line){
+      const dot=document.createElementNS(ns,"circle");
+      for(const [key,value] of Object.entries({cx:1000*x,cy:1000*y,r:3.6,fill:color,stroke:"#172022","stroke-width":1.2})){
+        dot.setAttribute(key,String(value))
+      }
+      svg.append(dot)
+    }
+   }
+ }
+ return svg
+}
+function spans(v,base=false){
+ const shown=base?v.guides.base:v.guides.lines;
+ // Inferring widths from broken or partial lines gives the wrong endpoints.
+ function path(id,n){
+   return shown?.find(([i,paths])=>i===id&&paths.every(p=>p.length===n))?.[1]
+ }
+ const rows=[];
+ function add(key,label,zoom,a,b,i,j,stored){
+   const ends=a&&b?a.map((p,k)=>[p[i],b[k][j]]):null;
+   const pair=(!base&&v.guides.distances?.[stored])||
+     ends?.map(([x,y])=>Math.hypot(x[0]-y[0],x[1]-y[1])*v.crop[2]);
+   if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)){
+     rows.push({key,label,zoom,pair,ends,delta:pair[1]-pair[0]})
+   }
+ }
+ const left=path(0,13),right=path(1,13),lips=path(2,13),gap=path(3,5),nose=path(4,7);
+ add("span","外眼角间距","eyes",left,right,0,0,"eye_span");
+ add("left","画面左眼裂","eyes",left,left,3,9);
+ add("right","画面右眼裂","eyes",right,right,3,9);
+ add("nose","鼻翼间距","mouth",nose,nose,1,5,"nose_width");
+ add("lips","嘴角间距","mouth",lips,lips,0,8,"mouth_width");
+ add("gap","中间唇缝","mouth",gap,gap,1,3);
+ return rows
+}
+function differenceTable(v){
+ const section=$("differences"),list=$("readings");
+ list.replaceChildren();
+ section.hidden=true;
+ if(!v.guides||mode==="orbit")return;
+ const current=spans(v),prior=v.images.base?spans(v,true):[];
+ const hasBase=prior.length>0;
+ if(!current.length)return;
+ section.hidden=false;
+ $("beforeCell").hidden=!hasBase;
+ $("nowCell").textContent=hasBase?"联动开":"模型";
+ const selected=current.find(x=>x.key===picked);
+ const biggest=selected||current.reduce((a,b)=>Math.abs(a.delta)>=Math.abs(b.delta)?a:b);
+ const label=hasBase?"联动开启后":"当前模型";
+ const pretty=val=>Math.abs(val)<.05?"0.0":(val>0?"+":"−")+Math.abs(val).toFixed(1);
+ const direction=row=>["left","right","gap"].includes(row.key)?
+   (row.delta>0?"开得更大":"开得更小"):(row.delta>0?"偏宽":"偏窄");
+ $("mainGap").textContent=Math.abs(biggest.delta)>=Math.max(2.5,.004*v.crop[2])?
+    label+"，"+biggest.label+direction(biggest)+"约 "+Math.round(Math.abs(biggest.delta))+" 个原图像素。":
+    selected?biggest.label+"的投影差值为 "+pretty(biggest.delta)+" 个原图像素。":"展开查看本张可见的眼、鼻、唇测点。";
+ $("readingNote").textContent=(hasBase?"点部位，同看原照、联动关和联动开。最后一列是联动开减原照。":"点部位，放大原照与当前模型。最后一列是模型减原照。")+
+   "单位为原图像素，缺失测点留空。距离接近也可能有明显的神态差异。";
+ for(const item of current){
+   const other=prior.find(x=>x.key===item.key);
+   const row=element("tr");row.dataset.key=item.key;
+   const first=element("th");first.scope="row";
+   const act=element("button","",item.label+" ↗");act.type="button";
+   act.addEventListener("click",()=>{
+      picked=item.key;region=item.zoom;mode=hasBase?"motion":"pair";variant="full";marks=true;
+      draw();$("markrow").scrollIntoView({block:"start",behavior:"instant"});
+      $("toggle").focus({preventScroll:true})
+   });
+   first.append(act);row.append(first,element("td","",item.pair[0].toFixed(1)));
+   if(hasBase)row.append(element("td","",other?other.pair[1].toFixed(1):"—"));
+   row.append(element("td","",item.pair[1].toFixed(1)),element("td","",pretty(item.delta)));
+   if(picked===item.key)row.className="pointed";
+   list.append(row)
+ }
+}
+function guideUI(v){
+ const active=!!v.guides&&mode!=="orbit";
+ $("toggle").hidden=!active;$("toggle").textContent=marks?"收起轮廓线":"显示轮廓线";
+ $("toggle").setAttribute("aria-pressed",String(marks));$("markrow").hidden=!marks||!active;
+ if(!marks||!active)return;
+ const hair=!!v.guides.hair?.length;
+ document.querySelectorAll("#markrow b:not([id])").forEach(e=>e.hidden=region==="hair");
+ $("hairguide").hidden=!hair||["eyes","mouth"].includes(region);
+ $("renderguide").hidden=!v.guides.render_hair?.length||["eyes","mouth"].includes(region)||
+    (["all","free"].includes(region)&&["wipe","pair"].includes(mode)&&!["full","light"].includes(variant));
+ $("numbers").replaceChildren();
+ if(region==="hair"){
+   const d=v.guides.fringe_delta_px;
+   let status=v.role==="anchor"?"当前无法比较前额中央的发缘高度。":"其他机位保留同一套发型，只在取色照量发缘。";
+   if(Number.isFinite(d)){
+      status=Math.abs(d)<=v.guides.fringe_tol_px?"前额中央发缘接近，微小差别难以区分。":
+       "额头中央的当前模型发缘约"+(d>0?"偏高 ":"偏低 ")+Math.round(Math.abs(d))+" 个原图像素。";
+      status+="沿眼线垂直方向估计，刘海和反光会干扰。"
+   }
+   $("numbers").textContent=status;return
+ }
+ const baseOnly=(mode==="pair"||mode==="wipe")&&variant==="base";
+ const label=baseOnly?"关闭联动":mode==="motion"?"开启联动":"当前模型";
+ const items=[];
+ for(const item of spans(v,baseOnly)){
+   if((["eyes","mouth"].includes(region)&&item.zoom!==region)||
+      (["all","free"].includes(region)&&!["span","nose","lips"].includes(item.key)))continue;
+   const {pair,delta}=item,sign=delta>=.05?"+":"";
+   items.push(item.label+"　"+pair[0].toFixed(1)+" / "+pair[1].toFixed(1)+(Math.abs(delta)>=.05?" ("+sign+delta.toFixed(1)+")":""))
+ }
+ for(const label of items)$("numbers").append(element("span","",label));
+ if(items.length)$("numbers").append(document.createTextNode("照片 / "+label+" (差值) · 原图像素"));
+ else $("numbers").textContent="没有足够的可见测点。";
+}
+$("toggle").onclick=()=>{picked=null;marks=!marks;draw()};
+function plane(v,kind,front=false){
+ const box=element("div",front?"plane front":"plane"),scale=element("div","scale");
+ const img=element("img");img.draggable=false;img.alt=names[kind]+" · "+refID(v);
+ img.onerror=()=>{box.replaceChildren(element("div","missing",kind==="source"?"无法显示原照，请检查原文件位置和格式":"静帧缺失，请核对导出目录"))};
+ if(kind==="source"){
+   const [x,y,side]=v.crop;
+   img.style.width=(100*v.width/side)+"%";img.style.left=(-100*x/side)+"%";img.style.top=(-100*y/side)+"%";
+   if(v.mirror)img.style.transform="scaleX(-1)";
+   img.src=v.source;
+ }else img.src=kind==="previous"?v.previous:kind==="light"?v.light:v.images[kind];
+ scale.append(img);if(marks&&v.guides&&mode!=="orbit")scale.append(trace(v,kind));zoom(scale,v,kind);box.append(scale);return box;
+}
+function split(value){
+ const n=Math.max(0,Math.min(100,Math.round(value)));
+ ratio.value=String(n);board.style.setProperty("--split",n+"%");$("splittext").textContent="原照 "+n+"%";
+}
+function compare(pressed){
+ if(!["pair","wipe"].includes(mode))return;
+ held=pressed;
+ const peek=$("peek");
+ if(peek)peek.hidden=!pressed;
+ const line=board.querySelector(".line");if(line)line.hidden=pressed;
+ $("press").setAttribute("aria-pressed",String(held))
+}
+function panel(v,kind,peek){
+ const f=element("figure"),header=element("figcaption");
+ const main=mode==="motion"&&kind==="full"?"开启联动":mode==="twoLooks"&&kind==="full"?"本次外观":names[kind];
+ const label=mode==="wipe"?"原照片　/　"+main:main;
+ header.append(element("span","",label),element("small","",mode==="wipe"?"拖动分界线":(kind==="source"?refID(v):help[kind])));
+ const area=element("div","image");f.append(header,area);board.append(f);
+ if(mode==="wipe"){
+   area.append(plane(v,"source"),plane(v,kind,true),element("div","line"));
+   const move=e=>{let rect=area.getBoundingClientRect();split(100*(e.clientX-rect.left)/rect.width)};
+   area.onpointerdown=e=>{area.setPointerCapture(e.pointerId);move(e)};
+   area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))move(e)};
+ }else area.append(plane(v,kind));
+ if(peek){const layer=plane(v,"source");layer.id="peek";layer.hidden=true;area.append(layer)}
+ navigate(area);
+}
+function tones(d,v){
+ const lighting=mode==="lighting"||(["pair","wipe"].includes(mode)&&variant==="light");
+ $("toneorder").textContent=lighting?"画面取样　原照 → 统一棚灯 → 参考试光":"画面取样　原照 → 本次完整外观";
+ const colors=v.guides?.swatches||{}, box=$("patches"), samples=$("chips");
+ samples.replaceChildren();
+ const active=v.role==="anchor"&&mode!=="orbit"&&(!["pair","wipe"].includes(mode)||["full","light"].includes(variant));
+ if(active)for(const [key,legend] of Object.entries({left:"画面左颊",right:"画面右颊",hair:"头发"})){
+   let pair=colors[key]?.rgb;
+   if(!Array.isArray(pair)||pair.length!==2)continue;
+   if(lighting)pair=pair.concat([d.study?.values?.[key]?.rgb?.[1]]);
+   if(!pair.every(c=>Array.isArray(c)&&c.length===3&&c.every(a=>Number.isInteger(a)&&a>=0&&a<=255)))continue;
+   const item=element("span","palette",legend);
+   const hex=pair.map(c=>"#"+c.map(v=>v.toString(16).padStart(2,"0")).join("").toUpperCase());
+   for(const code of hex){
+      const patch=element("span","colour");
+      patch.style.backgroundColor=code;item.append(patch);
+      const txt=element("code","",code);item.append(txt)
+   }
+   item.title=legend+"　原照 "+hex[0]+"　统一棚灯 "+hex[1]+(lighting?"　参考试光 "+hex[2]:"");
+   item.setAttribute("aria-label",item.title);samples.append(item)
+ }
+ box.hidden=!samples.childElementCount
+}
+$("values").onclick=()=>{
+ const show=$("chips").classList.toggle("values");
+ $("values").textContent=show?"收起色值":"显示色值";
+ $("values").setAttribute("aria-pressed",String(show))
+};
+function filing(d,v){
+ tones(d,v);
+ $("lit").hidden=!d.light_blend;if(d.light_blend)$("lit").href=d.light_blend;
+ const rec=d.verified[v.code], f=d.measured.features, hasHair=d.hair.style!=="none";
+ $("blend").href=d.blend;$("source").href=v.source;$("report").href=d.report;
+ $("earlier").hidden=!d.previous_blend;if(d.previous_blend)$("earlier").href=d.previous_blend;
+ $("original").hidden=!d.original;if(d.original)$("original").href=d.original;
+ const measured=["肤色"];if(d.color.lip_observed)measured.push("唇色");
+ if(d.iris_observed)measured.push("虹膜色调");
+ if(hasHair&&d.measured.hair_n>0)measured.push("头发色调");
+ if(d.brow_source==="anchor")measured.push("眉形");
+ if(d.color.relief_area>0)measured.push("局部纹理明暗");
+ const anchor=refID(d.views[0]);
+ $("measures").textContent=anchor+" 提供"+measured.join("、")+"。"+
+  (v.role==="anchor"?"这张参与建模和取色。":v.role==="fit"?"这张参与建模，沿用同一套外观。":"仅用这张对齐姿势和表情，头形与外观均已固定。")+
+  (d.brow_source==="archive"?"眉形沿用原工程。":"");
+ let beard=beards[d.hair.beard?.style]||(d.hair.shave>0?"短胡茬":"");
+ let generated=(d.automatic?"自动估计":"手动指定")+"的"+styles[d.hair.style];
+ if(hasHair)generated+="，共 "+rec.curves.hair.toLocaleString("zh-CN")+" 根头发曲线";
+ if(d.hair.salt)generated+="，浅色发丝按明暗分布估计";
+ $("generated").textContent=(hasHair?generated+"。":"本次未生成头发。")+"毛孔、虹膜纹理、睫毛"+
+   (beard?"、"+beard:"")+(rec.teeth?"、上牙弓":"")+"为程序生成。皮纹深浅、后脑与衣领是展示用补全。";
+ let warning=[];
+ if(d.light_notice&&v.role==="anchor")warning.push(d.light_notice);
+ if(mode!=="orbit"&&!(["wipe","pair"].includes(mode)&&variant==="base")){
+   const gaps=v.guides?.distances||{},labels={eye_span:"外眼角",nose_width:"鼻翼",mouth_width:"嘴角"};
+   const keys=Object.keys(labels).filter(k=>gaps[k]);
+   const delta=k=>gaps[k][1]-gaps[k][0];
+   const k=keys.sort((a,b)=>Math.abs(delta(b))-Math.abs(delta(a)))[0];
+   if(k&&Math.abs(delta(k))>=Math.max(2.5,.006*v.crop[2])){
+     warning.push("模型"+labels[k]+"测点的投影间距比原照"+(delta(k)>0?"宽":"窄")+"约 "+Math.round(Math.abs(delta(k)))+" 个原图像素，可开轮廓线复核")
+   }
+ }
+ if(!d.segmented)warning.push("未用分割模型，发色和轮廓更依赖亮度");
+ if(Math.abs(d.anchor_yaw)>22)warning.push("取色照偏侧，远侧五官证据弱");
+ if(f.top_visible<.6)warning.push("参考照的头顶被裁切");
+ if(d.brow_source==="absent")warning.push("没有可靠眉形，已省略眉毛");
+ if(!d.iris_observed)warning.push("虹膜使用默认色");
+ if(!d.color.lip_observed)warning.push("唇色由肤色估计");
+ if(d.hair.style==="none"&&d.automatic)warning.push("头发证据不足，未自动补发");
+ if(beard)warning.push((d.hair.beard?.detected?"自动估计":"手动指定")+beard+"，请检查唇缘与侧面密度");
+ if(rec.teeth)warning.push("牙列只用于观察遮挡");
+ $("limits").textContent=([v.note||d.note||"注意发际、眼裂、唇厚与鼻翼轮廓。不同拍摄日期的造型不一定相同。",...warning.map(x=>x+"。")]).join("");
+ $("reliability").textContent=d.segmented?"发型为近似 · 后侧未经测量":"简化取色 · 未加载分割模型";
+ $("verify").textContent="版本 "+d.version+" · "+v.code+" · Blender "+d.blender+" / "+d.backend+" · "+d.resolution+" px · 采样上限 "+d.samples+
+   "。重开后复查 "+rec.vertices.toLocaleString("zh-CN")+" 个控制顶点，与输入模型的投影最大偏差 "+rec.pixel_error.toFixed(4)+" px。只校验工程传递精度，不代表与真人相差这么少。";
+ const credit=$("credit");credit.replaceChildren();
+ function cite(v){
+   if(!v.author)return;
+   let line=element("div");line.append(document.createTextNode(refID(v)+"　"+v.author+"　"));
+   for(const [label,url] of [[v.lic,v.license],["来源页",v.origin]]){
+     if(url&&/^https:\/\//.test(url)){const a=element("a","",label);a.href=url;a.rel="noreferrer";line.append(a,document.createTextNode("　"))}
+     else if(label&&label!=="来源页")line.append(document.createTextNode(label+"　"));
+   }
+   credit.append(line)
+ }
+ if(v.role!=="anchor")cite(d.views[0]);cite(v);
+ if(credit.childElementCount)credit.append(element("div","","原照仅在页面裁切显示。取色照提供色彩与发型线索，用于制作本地三维外观。"));
+ $("ledger").hidden=!v.ledger;if(v.ledger)$("ledger").href=v.ledger;
+}
+
+function draw(){
+ const [d,v]=sel();
+ const picks=$("subjects");picks.hidden=data.length<2;
+ [...picks.children].forEach((btn,i)=>btn.setAttribute("aria-pressed",String(subject===i)));
+ $("title").textContent=d.title||("外观复核　"+d.version);
+ document.title=$("title").textContent+" · Portrait Fit";
+ const views=$("viewList");views.replaceChildren();
+ d.views.forEach((view,i)=>{
+   const btn=button(refID(view)+"　"+role[view.role],i===index,()=>go(subject,i));
+   btn.dataset.role=view.role;views.append(btn)
+ });
+ $("angle").textContent=v.code+"　·　估计偏航 "+(v.yaw>0?"+":"")+v.yaw.toFixed(1)+"°";
+ const enabled={...modes};
+ if(!v.images.base)delete enabled.motion;
+ if(!v.images.left)delete enabled.orbit;
+ if(!v.previous)delete enabled.twoLooks;
+ if(!v.light)delete enabled.lighting;
+ if(!enabled[mode])mode="compare";
+ if(!v.images[variant]&&!(variant==="light"&&v.light))variant="full";
+ controls("modes",enabled,mode,key=>mode=key);
+ const available={...regions};
+ if(mode==="orbit"){delete available.free;if(region==="free")region="all"}
+ controls("regions",available,region,key=>{region=key;if(region==="free")center=[.5,.5]});
+ $("magnifier").hidden=region!=="free";board.classList.toggle("free",region==="free");
+ let layers={full:"完整外观",skin:"去头发",clay:"灰模"};
+ if(v.images.base)layers.base="关闭联动";
+ if(v.light)layers.light="参考试光";
+ controls("variants",layers,variant,key=>variant=key);
+ $("layers").hidden=!(mode==="wipe"||mode==="pair");
+ $("sliding").hidden=mode!=="wipe";
+ const selections={compare:["source","clay","full"],layers:["source","clay","skin","full"],
+    twoLooks:["source","previous","full"],lighting:["source","full","light"],motion:["source","base","full"],orbit:["left","full","right"],pair:["source",variant],wipe:[variant]};
+ const selected=selections[mode];
+ board.replaceChildren();board.dataset.mode=mode;board.style.setProperty("--n",selected.length);
+ selected.forEach(kind=>panel(v,kind,(mode==="pair"&&kind!=="source")||mode==="wipe"));
+ if(region==="free")refocus(center);
+ held=false;$("press").setAttribute("aria-pressed","false");split(+ratio.value);
+ $("prompt").textContent=prompts[mode];$("cue").textContent=cues[mode];
+ if(mode==="twoLooks"){
+   $("cue").textContent="上次 "+d.previous_anchor+" 取色、"+styles[d.previous_style]+"。本次 "+d.anchor+" 取色、"+styles[d.hair.style]+"。重点看发际、眼下细纹和口周明暗。"
+ }
+ guideUI(v);differenceTable(v);
+ if(marks&&v.guides&&mode!=="orbit"){
+   $("prompt").textContent=picked&&board.querySelector("circle")?"圆点标出所选测点":"虚线作定位参考";
+   $("cue").textContent="遮挡和妆容会影响测点。括号里是模型减原照的像素差，无法推算真人尺寸或相似度。"
+ }
+ filing(d,v);
+}
+data.forEach((d,i)=>{
+ const btn=button("",false,()=>go(i,0)),img=element("img");
+ img.src=d.views[0].images.full;img.alt="";img.draggable=false;
+ const words=element("span");words.append(element("b","",d.tab||d.title||d.version),element("small","",styles[d.hair.style]+" · "+d.views.length+" 张"));
+ btn.append(img,words);$("subjects").append(btn)
+});
+ratio.oninput=()=>split(+ratio.value);$("reset").onclick=()=>split(50);
+const press=$("press");
+press.onpointerdown=e=>{press.setPointerCapture(e.pointerId);compare(true)};
+press.onpointerup=press.onlostpointercapture=press.onpointercancel=()=>compare(false);
+press.oncontextmenu=e=>e.preventDefault();
+window.addEventListener("keydown", e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==="Space"&&!e.repeat&&(document.activeElement===press||!["INPUT","SUMMARY","BUTTON","A"].includes(e.target.tagName))&&["pair","wipe"].includes(mode)){
+   e.preventDefault();compare(true)
+ }
+});
+window.addEventListener("keyup",e=>{if(e.code==="Space"&&held)compare(false)});
+window.addEventListener("blur",()=>compare(false));
+function openLink(){
+ picked=null;
+ const params=new URLSearchParams(location.hash.slice(1)), code=params.get("photo");
+ const di=data.findIndex(d=>d.views.some(v=>refID(v)===code));
+ if(di>=0){subject=di;index=data[di].views.findIndex(v=>refID(v)===code)}
+ if(params.has("details"))$("differences").open=params.get("details")==="1";
+ if(params.has("lines"))marks=params.get("lines")==="1";
+ if(Object.hasOwn(modes,params.get("mode")))mode=params.get("mode");
+ if(Object.hasOwn(regions,params.get("zoom")))region=params.get("zoom");
+ const v=sel()[1];
+ const choice=params.has("point")&&v.guides&&spans(v).find(x=>x.key===params.get("point"));
+ if(choice){
+   picked=choice.key;region=choice.zoom;mode=v.images.base?"motion":"pair";variant="full";
+   marks=true;$("differences").open=true
+ }
+ draw()
+}
+window.addEventListener("hashchange",openLink);openLink();
+</script>
+</body></html>
